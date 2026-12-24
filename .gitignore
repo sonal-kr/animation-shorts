@@ -1,0 +1,20 @@
+# Only code, scene files, word timings and shot plans go to GitHub. Voice, sound, renders and tools stay on the PC.
+*
+!.gitignore
+!.github/
+!.github/**
+!.claude/
+!.claude/skills/
+!.claude/skills/build-shorts/
+!.claude/skills/build-shorts/**
+!assets/
+!assets/fonts/
+!assets/fonts/*
+!videos/
+!videos/*/
+!videos/*/scene.py
+!videos/*/assets.json
+!videos/*/words.json
+__pycache__/
+videos/_wordtest/
+.claude/skills/build-shorts/references/look/
