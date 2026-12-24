@@ -55,6 +55,7 @@ class Kit:
         c.samples, c.use_adaptive_sampling, c.adaptive_threshold = samples, True, .03
         c.use_denoising, c.denoiser = True, "OPENIMAGEDENOISE"
         c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 7, 3, 3, 6, 96
+        if samples <= 24: c.adaptive_threshold = .08; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 4, 2, 2, 4, 32  # draft
         c.sample_clamp_indirect, c.caustics_reflective, c.caustics_refractive = 6, False, False
         s.render.use_persistent_data = False; s.render.resolution_percentage = percent
         s.render.use_motion_blur, s.render.motion_blur_shutter = blur, .45
