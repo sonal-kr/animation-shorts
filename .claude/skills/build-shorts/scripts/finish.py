@@ -57,7 +57,9 @@ def mix(v, cfg, dur, out):
     if bed: flt.append("".join(bed) + f"amix=inputs={len(bed)}:normalize=0[bed];[bed][key]sidechaincompress=threshold=0.03:ratio=4:attack=25:release=350[duck]"); tags.append("[duck]")
     else: flt.append("[key]anullsink")
     flt.append("[v]" + "".join(tags) + f"amix=inputs={len(tags) + 1}:normalize=0:duration=longest,apad,atrim=0:{dur},loudnorm=I=-14:TP=-1:LRA=7,aresample=48000[out]")
-    subprocess.run([ffmpeg(), "-v", "error", "-y", *ins, "-filter_complex", ";".join(flt), "-map", "[out]", "-c:a", "pcm_s16le", str(out)], check=True); print("mixed", used, "effects")
+    # Windows allows 32k characters per command: the filter goes in a file and paths are short
+    fs = v / "mix-filter.txt"; fs.write_text(";\n".join(flt), encoding="utf-8"); rel = lambda x: Path(x).resolve().relative_to(ROOT).as_posix(); ins = [rel(x) if i and ins[i - 1] == "-i" else x for i, x in enumerate(ins)]
+    subprocess.run([ffmpeg(), "-v", "error", "-y", *ins, "-filter_complex_script", rel(fs), "-map", "[out]", "-c:a", "pcm_s16le", rel(out)], check=True, cwd=ROOT); fs.unlink(); print("mixed", used, "effects")
 def main():
     a = argparse.ArgumentParser(); a.add_argument("video"); a.add_argument("--clip"); a.add_argument("--frames"); a.add_argument("--audio-only", action="store_true"); a.add_argument("--out"); a.add_argument("--fps", type=int, default=30); a = a.parse_args(); global FPS; FPS = a.fps
     v = Path(a.video); words = json.loads((v / "words.json").read_text(encoding="utf-8")); s = v / "sound.json"; cfg = json.loads(s.read_text()) if s.exists() else {}
