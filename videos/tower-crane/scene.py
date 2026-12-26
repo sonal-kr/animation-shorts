@@ -151,7 +151,13 @@ def build(k):
     blue, orange, green = k.mat("frame", "#2468B4", .4, 0, 0, .3), k.mat("orange", "#F07A14", .4, 0, 0, .3), k.mat("green", "#2E8B57", .45)
     glass = k.mat("cabglass", "#4D6B78", .05, .2, 0, .8); rope = k.mat("rope", "#1E1F21", .6, .4); conc = k.tex("brushed_concrete", 3.0, tint=(1.5, 1.5, 1.48), bump=.5, spec=.25, sat=.6)
     ballast, slabm = conc.copy(), k.tex("brushed_concrete", 4.0, tint=(1.7, 1.7, 1.66), bump=.5, spec=.3, sat=.5).copy()
-    gravel = patchy(k.tex("gravel_ground_01", 3.4, tint=(1.12, .98, .82), bump=1.1, spec=.12, sat=.9).copy(), .13, .62, 1.12); grassm = patchy(k.tex("leafy_grass", 5.0, tint=(.72, 1.32, .5), bump=.9, spec=.1, sat=1.1).copy(), .03, .7, 1.15); asphalt = k.tex("asphalt_02", 4.0, tint=(1.5, 1.5, 1.5), spec=.2)
+    def twoscale(m, f):
+        """Blend the photo with a larger, turned copy of itself: hides the repeat on big areas."""
+        n, l = m.node_tree.nodes, m.node_tree.links; d = next(q for q in n if q.type == "TEX_IMAGE" and q.image.colorspace_settings.name == "sRGB"); src = d.inputs[0].links[0].from_node
+        e = n.new("ShaderNodeTexImage"); e.image, e.projection, e.projection_blend = d.image, "BOX", .25; mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = tuple(v * f for v in src.inputs["Scale"].default_value); mp.inputs["Rotation"].default_value[2] = .7
+        l.new(src.inputs[0].links[0].from_socket, mp.inputs[0]); l.new(mp.outputs[0], e.inputs[0]); mx = n.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[0].default_value = .55; to = [q.to_socket for q in d.outputs[0].links]
+        l.new(d.outputs[0], mx.inputs[6]); l.new(e.outputs[0], mx.inputs[7]); [l.new(mx.outputs[2], q) for q in to]; return m
+    gravel = patchy(twoscale(k.tex("gravel_ground_01", 3.4, tint=(1.12, .98, .82), bump=1.1, spec=.12, sat=.9).copy(), .37), .13, .62, 1.12); grassm = patchy(twoscale(k.tex("leafy_grass", 5.0, tint=(.72, 1.32, .5), bump=.9, spec=.1, sat=1.1).copy(), .31), .03, .7, 1.15); asphalt = k.tex("asphalt_02", 4.0, tint=(1.5, 1.5, 1.5), spec=.2)
     wood = k.tex("wood_planks", 1.6, tint=(1.7, 1.35, 1.0)); boardm, ink = k.mat("board", "#F4F1E6", .6), k.mat("ink", "#23211F", .6)
     rulea, ruleb = k.mat("rulea", "#F2C41C", .45), k.mat("ruleb", "#F1EBDC", .5)
     brickm = island(k.mat("bricks", "#B4522F", .8, 0, 0, 0, 0, .35, 30), .72, 1.25); gold = k.mat("gold", "#E8AE2C", .22, 1); lampm = k.mat("lamp", "#FFE9BF", .4, 0, 0, 0, 2.0)
@@ -599,7 +605,7 @@ def build(k):
     k.dust(FA, (x0, y0, .3), 2.4)
     lob = boxes("podium", [((x0 + 8, y0 + 8, .1), (BW + 1.5, BW + 1.5, .24))], conc); vis([lob], [(FA - .2, 1e9)])
     # roof
-    rf = [boxes("roofslab", [((x0 + 8, y0 + 8, ROOF + .12), (BW + .2, BW + .2, .3))], rawm), boxes("parapet", [((x0 + 8, y, ROOF + .6), (BW + .7, .3, 1.0)) for y in (y0 - .15, y1 + .15)] + [((x, y0 + 8, ROOF + .6), (.3, BW + .7, 1.0)) for x in (x0 - .15, x1 + .15)], band, .03),
+    rf = [boxes("roofslab", [((x0 + 8, y0 + 8, ROOF + .12), (BW + .2, BW + .2, .3))], rawm), boxes("parapet", [((x0 + 8, y, ROOF + .6), (BW + .7, .3, 1.0)) for y in (y0 - .15, y1 + .15)] + [((x, y0 + 8, ROOF + .6), (.3, BW, 1.0)) for x in (x0 - .15, x1 + .15)], band, .03),
           boxes("deckr", [((x0 + 4, y0 + 4.2, ROOF + .3), (7.2, 7.4, .08))], floorw), boxes("ac", [((x1 - 2.6, y1 - 2.4, ROOF + .95), (2.6, 1.7, 1.3)), ((x1 - 5.8, y1 - 2.2, ROOF + .8), (1.8, 1.4, 1.0))], grey, .05), boxes("planters", [((x0 + .9, y0 + 9 + i * 2.1, ROOF + .55), (.9, 1.9, .55)) for i in range(4)] + [((x0 + 3 + i * 2.2, y1 - .9, ROOF + .55), (2.0, .9, .55)) for i in range(4)], slat, .02)]
     rf += [inst(bushes[i % 2], (x0 + .9, y0 + 8.6 + i * 1.05, ROOF + .75), i * 70, .8) for i in range(8)] + [inst(bushes[i % 2], (x0 + 2.4 + i * 1.1, y1 - .9, ROOF + .75), i * 50, .8) for i in range(8)]
     t = A("done"); vis(rf, [(t - .25, 1e9)])
@@ -683,10 +689,10 @@ def build(k):
     pipes = [k.cyl(.35, 5, (0, i * .74 + (.37 if q else 0), .35 + q * .64), rawm, .02) for q in range(2) for i in range(4 - q)]
     for o in pipes: o.rotation_euler[1] = math.pi / 2
     k.group(pipes, (-30, -22, 0), "pipes").rotation_euler[2] = .3
-    for i, (x, y, r) in enumerate(((-27, -18, 20), (-24, 9, 0), (22, -14, 30), (24, -20, 70), (-32, 0, 10))): c, cs_, _, _ = pallet("spare"); c.location = (x, y, 0); c.rotation_euler[2] = math.radians(r); [setattr(q, "hide_render", True) for q in cs_.children]
+    for i, (x, y, r) in enumerate(((-27, -18, 20), (-24, 9, 0), (22, -14, 30), (24, -20, 70), (-32, 0, 10))): c, cs_, _, _ = pallet("spare"); c.location = (x, y, 0); c.rotation_euler[2] = math.radians(r); [bpy.data.objects.remove(q) for q in list(cs_.children)]
     for i, (x, y, r) in enumerate(((-33, -46, 0), (-29.5, -46, 2), (24, -44, 60), (26, -40, 65), (27, -36, 78), (-34, -30, 90), (-34, -26, 88))): k.model("concrete_road_barrier", (x, y, 0), r, 1.2)
     for i in range(9): k.model("cement_bag", (20 + (i % 3) * .75, -9 + (i // 3) * .5, .1 + (i % 2) * .16), 90 + R.uniform(-9, 9), 1.3)
-    k.model("portable_generator", (-13.5, -36.5, 0), 30, 1.4); k.model("metal_toolbox", (-9.7, -38.6, 0), -20, 1.5); k.model("flood_lights", (-27, 17, 0), 200, 1.6); k.model("flood_lights", (27, 4, 0), 100, 1.6); k.model("wooden_ladder", (-20.6, 22.2, 0), 0, 1.3)
+    k.model("portable_generator", (-13.5, -36.5, 0), 30, 1.4); k.model("metal_toolbox", (-9.3, -36.6, 0), -20, 1.5); k.model("flood_lights", (-27, 17, 0), 200, 1.6); k.model("flood_lights", (27, 4, 0), 100, 1.6); k.model("wooden_ladder", (-20.6, 22.2, 0), 0, 1.3)
     for x in range(-90, 91, 30): k.model("street_lamp_01", (x, 42.6, 0), 0, 1.3); k.model("street_lamp_01", (x + 11, -56.5, 0), 180, 1.3)
     cone = [k.cyl(.02, .02, (0, 0, .3), orange)]; v = [(r * math.cos(q / 20 * math.tau), r * math.sin(q / 20 * math.tau), z) for z, r in ((.03, .19), (.25, .13), (.42, .09), (.7, .03)) for q in range(20)]; co_ = k.add("cone", v, [(i * 20 + q, i * 20 + (q + 1) % 20, (i + 1) * 20 + (q + 1) % 20, (i + 1) * 20 + q) for i in range(3) for q in range(20)] + [tuple(range(60, 80))], orange, True); co_.data.materials.append(white)
     for p in co_.data.polygons:
@@ -719,7 +725,7 @@ def build(k):
     zero = dict(armR=(0, -9), armL=(0, 9), elbowR=0, elbowL=0, head=(0, 0), body=(0, 0))
     def reset(t): k.pose(J, t, .02, **zero)
     HEADS = dict(armR=(-150, -36), elbowR=-105, armL=(-150, 36), elbowL=-105, body=(0, 0)); UP = dict(armR=(-165, -20), armL=(-165, 20), elbowR=0, elbowL=0)
-    stand(0, (-10.75, -39.4, 0), 150); k.pose(J, None, armR=(-120, -8), elbowR=-15, armL=(0, 9), head=(-22, 0))
+    stand(0, (-10.7, -36.0, 0), 150); k.pose(J, None, armR=(-120, -8), elbowR=-15, armL=(0, 9), head=(-22, 0))
     t = A("you'd"); k.key(rt, "rotation_euler", t, (0, 0, math.radians(150)), "SINE"); k.key(rt, "rotation_euler", t + .4, (0, 0, math.radians(18)), "CONSTANT"); k.pose(J, t, .35, armR=(0, -10), elbowR=0, head=(0, 0)); k.pose(J, A("have"), .25, **UP, head=(-10, 0))
     q0 = p18 + Vector((-3.2, -2.4, 0)); t = A("But") + .15; stand(t, tuple(q0), 60); reset(t); k.pose(J, A("pallet"), .3, armR=(-150, -12), head=(-18, 0))
     t = A("pulls") - .05; stand(t, (-15, -33, 0), 40); reset(t); k.pose(J, A("whole"), .2, **HEADS, head=(-10, 20))
