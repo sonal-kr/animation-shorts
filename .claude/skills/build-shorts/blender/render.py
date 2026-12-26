@@ -7,7 +7,7 @@ from kit import Kit
 p = argparse.ArgumentParser(); p.add_argument("video"); p.add_argument("--frames"); p.add_argument("--list"); p.add_argument("--samples", type=int, default=96)
 p.add_argument("--percent", type=int, default=100); p.add_argument("--out"); p.add_argument("--fps", type=int, default=30); p.add_argument("--check", action="store_true"); a = p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 video = Path(a.video).resolve(); k = Kit(root, video, a.fps)
-spec = importlib.util.spec_from_file_location("scene", video / "scene.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); t = time.time(); m.build(k)
+spec = importlib.util.spec_from_file_location("scene", video / "scene.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); t = time.time(); m.build(k); k.settle_cuts()
 k.quality(a.samples, a.percent); (video / "sfx-auto.json").write_text(json.dumps(k.sfx, indent=1)); print(f"scene built in {time.time() - t:.1f}s, {len(bpy.data.objects)} objects", flush=True)
 if a.check: sys.exit(0)
 if a.list: frames = [int(x) for x in a.list.split(",")]

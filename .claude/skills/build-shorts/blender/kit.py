@@ -29,12 +29,16 @@ class Kit:
         if len(hits) < n: raise KeyError(f"'{word}' #{n} is not in the voiceover ({len(hits)} found)")
         return hits[n - 1]["e" if end else "s"]
     def f(k, t): return t * k.fps + 1
+    def bags(k, act): return [b for l in act.layers for s in l.strips for b in s.channelbags]
     def key(k, o, prop, t, val=None, interp="BEZIER", ease="AUTO"):
         if val is not None: setattr(o, prop, val)
         o.keyframe_insert(prop, frame=k.f(t))
         ad = (o.id_data if hasattr(o, "id_data") else o).animation_data
         path = o.path_from_id(prop) if not isinstance(o, bpy.types.ID) else prop
-        for c in ad.action.fcurves:
+        curves, slot = ad.action.fcurves, getattr(ad, "action_slot", None)
+        if slot and slot.handle != ad.action.slots[0].handle:  # an object and its data (camera lens, light energy) share one action; .fcurves only shows the first
+            curves = [c for b in k.bags(ad.action) if b.slot_handle == slot.handle for c in b.fcurves] if interp == "CONSTANT" else []
+        for c in curves:
             if c.data_path == path:
                 for p in c.keyframe_points:
                     if abs(p.co.x - k.f(t)) < .01: p.interpolation, p.easing = interp, ease
@@ -358,6 +362,23 @@ class Kit:
             if nxt and nxt[4] != "glide":
                 drift = tuple(Vector(p).lerp(Vector(a), .06)); end = nxt[0] - (1 / k.fps if nxt[4] == "cut" else 0)
                 put(end, drift, a, lens, "CONSTANT" if nxt[4] == "cut" else "QUART")
+    def settle_cuts(k):
+        """Move every jump (hard cut, CONSTANT key, change within .7 frame) into the gap between two frames, where the shutter is closed.
+        Without this the frame at a cut is smeared, or shows the new set from the old camera. render.py calls it after build()."""
+        n = 0
+        for act in bpy.data.actions:
+            for c in [c for b in k.bags(act) for c in b.fcurves]:
+                if c.data_path in ("hide_render", "hide_viewport"): continue
+                P = c.keyframe_points; X = [p.co.x for p in P]; new = X[:]
+                for i in range(len(P) - 1):
+                    if abs(P[i].co.y - P[i + 1].co.y) < 1e-6: continue
+                    if P[i].interpolation == "CONSTANT": new[i + 1] = round(X[i + 1]) - .4
+                    elif X[i + 1] - X[i] <= .7: new[i + 1] = round(X[i]) - .4; new[i] = new[i + 1] - .01
+                for i in range(1, len(P)): new[i] = max(new[i], new[i - 1] + .002)
+                for p, a, b in zip(P, X, new):
+                    if a != b: p.co.x = b; p.handle_left.x += b - a; p.handle_right.x += b - a; n += 1
+                c.update()
+        return n
     def focus(k, target, fstop=2.0): d = k.cam.data.dof; d.use_dof, d.focus_object, d.aperture_fstop = True, target, fstop
 
     # ---------- the builder ----------
