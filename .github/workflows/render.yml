@@ -10,10 +10,16 @@ on:
       frames: { description: "stills: frame list like 30,400  full: last frame number", required: true, type: string }
       samples: { default: "96", type: string }
       percent: { default: "100", type: string }
-      machines: { description: "finals 10, so that 10 stay free for tests", default: "10", type: string }
+      machines: { description: "finals 20, drafts 10", default: "10", type: string }
+      pieces: { description: "a final is cut into about this many pieces (at most 250); keep the same number with reuse", default: "80", type: string }
       reuse: { description: "run number of a stopped full render: its finished pieces are kept", default: "", type: string }
       fps: { default: "30", type: string }
 permissions: { contents: read, actions: read }
+# finals wait for each other and run in the order they were started; drafts and stills run any time
+concurrency:
+  group: "${{ inputs.mode == 'full' && inputs.percent == '100' && 'finals' || github.run_id }}"
+  cancel-in-progress: false
+  queue: max
 env: { BLENDER: 4.5.18, VIDEO: "${{ inputs.video }}", MODE: "${{ inputs.mode }}", FRAMES: "${{ inputs.frames }}", SAMPLES: "${{ inputs.samples }}", PERCENT: "${{ inputs.percent }}", FPS: "${{ inputs.fps }}" }
 jobs:
   plan:
@@ -21,7 +27,7 @@ jobs:
     outputs: { matrix: "${{ steps.p.outputs.matrix }}" }
     steps:
       - id: p
-        env: { REUSE: "${{ inputs.reuse }}", GH_TOKEN: "${{ github.token }}" }
+        env: { REUSE: "${{ inputs.reuse }}", GH_TOKEN: "${{ github.token }}", PIECES: "${{ inputs.pieces }}" }
         run: |
           echo > have.txt; if [ -n "$REUSE" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$REUSE/artifacts?per_page=100" --jq '.artifacts[]|select(.expired|not)|.name' > have.txt; fi
           python3 - <<'EOF'
@@ -31,7 +37,7 @@ jobs:
           if mode == "stills":
               f = fr.split(","); n = min(10, len(f)); parts = [{"i": f"{i:03d}", "arg": "--list " + ",".join(f[i::n])} for i in range(n)]
           else:  # small pieces keep all machines busy even when some shots are much heavier
-              last = int(fr); step = max(12, -(-last // 80)); parts = [{"i": f"{i:03d}", "arg": f"--frames {a}-{min(last, a + step - 1)}"} for i, a in enumerate(range(1, last + 1, step))]
+              last = int(fr); step = max(12, -(-last // min(250, int(os.environ["PIECES"])))); parts = [{"i": f"{i:03d}", "arg": f"--frames {a}-{min(last, a + step - 1)}"} for i, a in enumerate(range(1, last + 1, step))]
               have = set(open("have.txt").read().split()); parts = [q for q in parts if "piece-" + q["i"] not in have]
               if os.environ["REUSE"]: parts.reverse()  # from the end: the other run may still be working on the first ones
           open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"include": parts}) + "\n"); print(len(parts), "pieces")
