@@ -115,9 +115,15 @@ def build(k):
         i = max(0, min(NL, math.floor((q - SX0) / LEN + 1e-6))) if q >= SX0 else 0
         return lvl(max(0, i)) - DP - .35 if q >= SX0 else -DP - .35
     SXS = sorted(set([-60 + i * 2.0 for i in range(31)] + [q + d for q in LX for d in (-.01, .01)] + [SX1 + 2 + i * 3.0 for i in range(24)] + [SX0 - 1]))
+    WT, BC0 = A("steps") + .3, A("chamber") - .32                       # water comes in, boat drops in
+    for i in range(NL):  # wedges of soil above each step are lifted out, one after the other
+        t = A("cut") + .05 + min(i, 3) * .36; m_ = [LX[i] + LEN * j / 8 for j in range(9)]; w_ = x.side("wedge", [(LX[i] + .02, lvl(i) - DP - .36), (LX[i + 1] - .02, lvl(i) - DP - .36)] + [(min(q, LX[i + 1] - .02), max(lvl(i) - DP - .34, bedslope(q))) for q in m_[::-1]], -.02, CW - .02, soilm); vis([w_], [(LK, t + .34)]); k.key(w_, "location", t, (0, 0, 0), "QUAD", "EASE_IN"); k.key(w_, "location", t + .34, (0, 0, 15))
+        if i < 3:
+            k.dust(t + .05, (LX[i] + LEN * .7, -.4, lvl(i) - .6), 2.4); k.sound("dirt", t, 0); k.sound("thud", t, -2)
+            for j in range(14): e = x.inst(clod, (0, 0, 0), 0, R.uniform(.5, 1.5)); x.throw(e, t + .04, (LX[i] + LEN * R.uniform(.3, 1), R.uniform(0, 4), lvl(i) - .5), (R.uniform(-4, 4), R.uniform(-4, 1), R.uniform(3, 8)), lvl(i) - DP - .3, life=1.1); vis([e], [(t + .04, t + 1.1)])
     body("stairs", bedstep, LK, 1e9, SXS)                               # the locks stay, the wheel later stands beside them
     topline = lambda q: slope(q) if q < SX0 or q > SX1 else max(slope(q), bedstep(q) + DP + .35 + .55)
-    wl0 = [x.strip("lockwall", SXS, lambda q: bedstep(q) + DP + .9, lambda q: bedstep(q) - 1.2, CW - .02, CW + .7, stonew)]; vis(wl0, [(LK, 1e9)]); cop = x.strip("coping", SXS, lambda q: bedstep(q) + DP + 1.02, lambda q: bedstep(q) + DP + .82, CW - .1, CW + .9, conc); vis([cop], [(LK, 1e9)])
+    wl0 = [x.strip("lockwall", SXS, lambda q: bedstep(q) + DP + .9, lambda q: bedstep(q) - 1.2, CW - .07, CW + .7, stonew)]; vis(wl0, [(LK, 1e9)]); cop = x.strip("coping", SXS, lambda q: bedstep(q) + DP + 1.02, lambda q: bedstep(q) + DP + .82, CW - .1, CW + .9, conc); vis([cop], [(LK, 1e9)])
     wf0 = [x.strip("lockwallf", SXS, lambda q: bedstep(q) + DP + .9, lambda q: bedstep(q) - 1.2, -.7, 0, stonew), x.strip("copingf", SXS, lambda q: bedstep(q) + DP + 1.02, lambda q: bedstep(q) + DP + .82, -.9, .1, conc)]; vis(wf0, cut(FRONT, EL)); k.sound("rock", LK + .3, 2); k.sound("dirt", A("cut"))
     def gate(q, z0, h, name="gate"):
         """Pair of mitre gates with white balance beams; swings about the walls."""
@@ -142,9 +148,9 @@ def build(k):
     for i in range(NL):
         w_ = pool(LX[i] + .05, LX[i + 1] - .05, lvl(i) - .0 - .35 + .0, DP); pools.append(w_)
         if i == 1:
-            k.move(w_, [(0, (0, 0, 0)), (RI0, (0, 0, 0)), (RI1, (0, 0, STEP))], interp="SINE"); extra = k.water((LX[1] + .05, LX[2] - .05), (.02, CW - .02), lvl(1) - .36, .1, color=WCOL, tint=.5); bpy.data.objects.remove(extra); vis([w_], [(LK, EL)]); w2 = pool(LX[1] + .05, LX[2] - .05, lvl(1) - .35); vis([w2], [(EL, 1e9)])
+            k.move(w_, [(0, (0, 0, 0)), (RI0, (0, 0, 0)), (RI1, (0, 0, STEP))], interp="SINE"); extra = k.water((LX[1] + .05, LX[2] - .05), (.02, CW - .02), lvl(1) - .36, .1, color=WCOL, tint=.5); bpy.data.objects.remove(extra); vis([w_], [(WT, EL)]); w2 = pool(LX[1] + .05, LX[2] - .05, lvl(1) - .35); vis([w2], [(EL, 1e9)])
             deep = k.water((LX[1] + .05, LX[2] - .05), (.02, CW - .02), 0, 1, color=WCOL, tint=.5); k.move(deep, [(0, (1, 1, .02)), (RI0, (1, 1, .02)), (RI1, (1, 1, STEP))], "scale", "SINE"); k.move(deep, [(0, (0, 0, lvl(1) - .35 - DP + .02)), (RI0, (0, 0, lvl(1) - .35 - DP + .02)), (RI1, (0, 0, lvl(1) - .35 - DP + STEP))], interp="SINE"); vis([deep], [(RI0, EL)])
-        else: vis([w_], [(LK, 1e9)])
+        else: vis([w_], [(WT, 1e9)])
     k.sound("splash", RI0 + .1, 1); k.sound("splash", RI0 + .7, -2); jets = [k.tube([(LX[2] - .1, y, lvl(1) + .4), (LX[2] - .7, y, lvl(1) + .35), (LX[2] - 1.4, y, lvl(1) - .1), (LX[2] - 1.7, y, lvl(1) - .9)], .16, spill) for y in (.6, 1.5, 5.4)]; vis(jets, [(RI0, RI1 - .1)]); froth(LX[2] - 2.6, LX[2] - 1.0, lvl(1) - .1, .1, 5, 26, RI0, RI1 - .1, .8, .7)
     nm = x.rule(STEP, (LX[1] - .7, -.25, lvl(1) - .35), "z", .2, STEP / 4); vis([nm], [(RI0, EL)]); x.fall(nm, RI0 + .3, 5); k.sound("wood", RI0 + .3, -3)
 
@@ -155,7 +161,7 @@ def build(k):
     clock = k.group([k.cyl(1.9, .3, (0, 0, 0), blackm, .05, 64), k.cyl(1.75, .32, (0, 0, 0), cream, .02, 64)], (0, 0, 0), "clockf"); clock.rotation_euler[0] = math.pi / 2; ck = x.empty("clock", (LX[2] + 6.4, -2.6, 11.6)); ck.scale = (1.5,) * 3; clock.parent = ck; x.par([boxes("ticks", [((1.5 * math.sin(i / 12 * math.tau), -.18, 1.5 * math.cos(i / 12 * math.tau)), (.12, .03, .3 if i % 3 == 0 else .14)) for i in range(12)], ink), k.box((.18, .2, 7.0), (0, .1, -5.2), blackm, .03)], ck)
     hands = []
     for L, w_, turns in ((1.25, .11, 9), (.85, .16, .75)): h_ = x.empty("hand", (0, -.2, 0), ck); x.par([k.box((w_, .04, L), (0, 0, L / 2 - .1), ink, .01)], h_); k.key(h_, "rotation_euler", DY0, (0, 0, 0), "LINEAR"); k.key(h_, "rotation_euler", DY1, (0, turns * math.tau, 0), "LINEAR")
-    vis([ck], [(DY0 - .3, TB)]); x.fall(ck, DY0, 12); k.sound("thud", DY0); flash(cream, A("day"), A("day") + .4)
+    vis([ck], [(DY0 - .3, A("thirty-five") - .1)]); x.fall(ck, DY0, 12); k.sound("thud", DY0); flash(cream, A("day"), A("day") + .4)
     b11 = x.sign("11", 9, 7, (LX[5] + 1, -5.0, slope(LX[5])), -8, 5.4, 1.5); vis([b11], [(TE - .3, A("hundred") - .3)]); x.fall(b11, TE, 12); k.sound("impact", TE, 1); bt = x.sign("3,500 TONS\nOF WATER", 14.5, 6.6, (LX[5] - 2, -5.0, slope(LX[5]) - .6), -8, 2.15, 1.6); t = A("thirty-five"); vis([bt], [(t - .3, TB)]); x.fall(bt, t, 14); k.sound("impact", t); k.dust(t, (LX[5], -4, slope(LX[5])), 3); flash(k.mats["board"], t, A("tons", end=True))
     cas = []
     for i in range(NL):  # water tumbling from step to step while the locks empty
@@ -187,7 +193,7 @@ def build(k):
         z = bathz(min(t, SN)); hk = Vector((BP.x, BP.y, z + 4.8)); jerk = max(0, t - SN); hk.z += min(5.2, jerk * 22)
         return (HK, hk) if i == 0 else (hk, Vector((BP.x + (3.9 if i % 2 else -3.9), BP.y + (1.3 if i > 2 else -1.3), z + .6)) if t < SN else hk + Vector(((2 if i % 2 else -2), 0, -3.6)))
     for i, o in enumerate(sl): o.rotation_mode = "QUATERNION"; vis([o], [(TB, WH)]); [x.bake(o, pr, lambda t, i=i, j=j: tuple(span_(o, *ropes(i, t))[j]) if j < 2 else (1, 1, span_(o, *ropes(i, t))[2]), t0=TB - .1, t1=WH + .1) for j, pr in enumerate(("location", "rotation_quaternion", "scale"))]
-    b3 = x.sign("300 TONS", 5.0, 1.8, (BP.x - 1.2, BP.y - 4.6, 0), 0, .95, .5); t = A("three"); vis([b3], [(t - .3, WH)]); x.fall(b3, t + .12, 10); k.sound("wood", t + .12); flash(k.mats["board"], t + .1, A("tons", 2, end=True))
+    b3 = x.sign("300 TONS", 5.6, 2.0, (BP.x - .6, BP.y - 4.6, 0), 0, 1.05, 4.7); t = LND + .06; vis([b3], [(t - .3, WH)]); x.fall(b3, t, 10); k.sound("wood", t); flash(k.mats["board"], t, A("tons", 2, end=True))
 
     # ------------------------------------------------------------ the wheel
     AX = x.empty("axle", (WX, WY, WZ)); TL = 14.0; arms = []            # y = depth; two arm discs at both ends of the tubs, tubs lie along y? no: along x is the view, so tubs lie along y
@@ -278,16 +284,18 @@ def build(k):
 
     # ------------------------------------------------------------ boat journey
     tq = track((A("under") + .1, RX - 10), (A("bit"), RX + 8), (A("two", 2) + .25, RX + 17.6))
+    HV = track((A("matter") - .4, 36), (A("matter"), WZ + ARM - 1.0), (A("which") + .1, WZ + ARM - 1.0), (A("boat", 3) - .1, WZ - ARM + 3.0)); k.sound("whoosh", A("matter") - .3, 0); k.sound("whoosh", A("which") + .15, 0)
     def bpos(t):
         """Boat position, heading (deg about z) and nose up/down (deg)."""
         if t < A("boats") - .3: return (SX1 + 40, 3.5, TOP - .3), 180, 0
         if t < A("downhill") + .1: u = max(0, t - A("boats") + .3); return (SX1 + 20 - 4 * max(0, t - A("boats")), 3.5, TOP - .3 + max(0, 7 * (1 - u / .3) ** 1)), 180, 0
         if t < LK:
             u = min(1, (t - A("downhill") - .1) / (A("waterfall") - A("downhill") + .15)); q = SX1 + 16 - (SX1 + 19) * u ** 1.5; v_ = max(0, t - A("waterfall") - .25); return (q - 9 * (1 - math.exp(-v_ * 2)), 3.5, slope(q) - .72 + .12 * math.sin(t * 17) - .5 * math.exp(-v_ * 3) * (v_ > 0) * math.sin(v_ * 9)), 180, (15.3 if 6 < q < SX1 else 0) - 9 * math.exp(-v_ * 4) * (v_ > 0)
-        if t < EL: return (LX[1] + LEN / 2 - 9.5 * (1 - ease((t - LK) / (A("chamber") - LK + .3))) * 0, 3.0, lvl(1) - .3 + STEP * ease((t - RI0) / (RI1 - RI0)) + .02 * math.sin(t * 3)), 0, 0
+        if t < EL: return (LX[1] + LEN / 2 - 9.5 * (1 - ease((t - LK) / (A("chamber") - LK + .3))) * 0, 3.0, lvl(1) - .3 + STEP * ease((t - RI0) / (RI1 - RI0)) + .02 * math.sin(t * 3) + max(0, BC0 + .32 - t) / .32 * 10), 0, 0
         if t < TB: u = max(0, min(1, (t - TE - .2) / (TB - TE - .2))); return (LX[2] + 1 + LEN * 3.2 * u, 3.0, lvl(int((LEN * 3.2 * u + 1) / LEN) + 2) - .3), 0, 0
         if t < WH:
             d = A("boat", 2); return (BP.x + .2, BP.y, (bathz(t) + .32 if t >= d else 1.86 + .32 + 9 * (1 - (1 - (d - t) / .35 if d - t < .35 else 0)) if t > d - .35 else 30)), 0, 0
+        if A("matter") - .4 < t < LD - .3: return (WX - 8.4, WY - HALF - 4, HV(t) + .12 * math.sin(t * 5)), 0, 0
         if t < LD: return (WX, WY, (hang_(t, 0)[2] + .5 + max(0, LD - t) / .3 * 9) if t > LD - .3 else 60), 90, 0
         if t < ST: p = hang_(t, 0); return (p[0], p[1], p[2] + .5 + .05 * math.sin((t - LD) * 9) * math.exp(-(t - LD) * 2)), 90, 0
         if t < GE:
@@ -296,12 +304,12 @@ def build(k):
         if t < RO: p = hang_(t, 0); return (p[0], p[1], p[2] + .5), 90, 0
         if t < HERO: q = tq(t); return (q, -1.25, TOP - 5.6 - .28 + 2.05 * ease((t - A("normal") - .1) / .5)), 0, 0
         p = hang_(t, 0); return (p[0], p[1], p[2] + .5), 90, 0
-    BC = (LK, EL, TB, WH, ST, GE, RO, HERO); x.bake(B, "location", lambda t: bpos(t)[0], BC)
+    BC = (LK, BC0, LD - .3, EL, TB, WH, ST, GE, RO, HERO); x.bake(B, "location", lambda t: bpos(t)[0], BC)
     def roll_(t):
         if ST < t < GE: return -tiltof(t) if t < PO + .1 else max(.35, -tiltof(PO + .1) - (t - PO - .1) * 2.2)
         return 0
     x.bake(B, "rotation_euler", lambda t: (roll_(t), RAD(bpos(t)[2]) * (1 if bpos(t)[1] == 0 else -1), RAD(bpos(t)[1])), BC)
-    BT_ = A("under") - .1; vis([B], [(A("boats") - .3, A("So", 7) - .06), (GE, RO), (BT_, 1e9)]); k.sound("splash", A("boats"), 2); k.sound("splash", A("waterfall") + .25, 3); k.sound("splash", A("boat", 2), 1)
+    BT_ = A("under") - .1; vis([B], [(A("boats") - .3, LK), (BC0, A("So", 7) - .06), (GE, RO), (BT_, 1e9)]); k.sound("splash", A("boats"), 2); k.sound("splash", A("waterfall") + .25, 3); k.sound("splash", A("boat", 2), 1); k.sound("splash", BC0 + .32, 2); k.sound("splash", WT, 0)
     for t, p, n in ((A("boats"), (SX1 + 20, 1.0, TOP), 60), (A("waterfall") + .2, (-1, 1.5, 0), 90), (LD, (WX, WY - 4, WZ - ARM + 1), 26)):
         for i in range(n): e = x.inst(fo, (0, 0, 0), 0, R.uniform(.3, 1.0)); a = R.uniform(0, 6.28); x.throw(e, t, (p[0] + 5 * math.cos(a), p[1] + 2 * math.sin(a), p[2]), (4 * math.cos(a), 3 * math.sin(a), R.uniform(3, 9)), p[2] - .6, life=1.0); vis([e], [(t, t + 1.0)])
 
@@ -315,13 +323,15 @@ def build(k):
                 if not (broken and j > rows - 3 and r.random() < .35 + .3 * (j - rows + 2)): it.append((((xa + xb) / 2, y + s[0] / 2, z0 + s[1] * (j + .5)), (xb - xa + r.uniform(-.08, .08), s[0] - .05, s[1] - .04)))
                 y += s[0]
         return it
-    rw = [boxes("roman", rock_wall(RX - 1.2, RX + 1.2, -60, 90, TOP - .1, 7), roman, .05)]; tw_ = boxes("tower", rock_wall(RX - 3.4, RX + 3.4, 8.5, 15.3, TOP - .1, 14, broken=False) + [((RX + a, 8.7, TOP + 9.1), (1.0, .7, .9)) for a in (-2.9, -1, 1, 2.9)] + [((RX + a, 15.1, TOP + 9.1), (1.0, .7, .9)) for a in (-2.9, -1, 1, 2.9)], roman, .05); rw += [tw_, k.box((1.7, .2, 2.6), (RX - 3.45, 11.9, TOP + 1.3), dark, .02), k.box((.2, 1.6, 2.6), (RX - 3.45, 11.9, TOP + 1.3), dark, .02)]; ROW = A("Roman"); vis(rw, [(ROW - .3, 1e9)])
+    rw = [boxes("roman", rock_wall(RX - 1.2, RX + 1.2, 0, 90, TOP - .1, 7), roman, .05)]; tw_ = boxes("tower", rock_wall(RX - 3.4, RX + 3.4, 8.5, 15.3, TOP - .1, 14, broken=False) + [((RX + a, 8.7, TOP + 9.1), (1.0, .7, .9)) for a in (-2.9, -1, 1, 2.9)] + [((RX + a, 15.1, TOP + 9.1), (1.0, .7, .9)) for a in (-2.9, -1, 1, 2.9)], roman, .05); rw += [tw_, k.box((1.7, .2, 2.6), (RX - 3.45, 11.9, TOP + 1.3), dark, .02), k.box((.2, 1.6, 2.6), (RX - 3.45, 11.9, TOP + 1.3), dark, .02)]; ROW = A("Roman"); vis(rw, [(ROW - .3, 1e9)])
+    rwf = boxes("romanf", rock_wall(RX - 1.2, RX + 1.2, -60, 0, TOP - .1, 7), roman, .05); vis([rwf], [(HERO, 1e9)])
     for i, o in enumerate(rw): x.fall(o, ROW + (0 if i == 0 else .1), 16)
     k.sound("rock", ROW, 3); k.sound("impact", ROW, 1); [k.dust(ROW + .02 * i, (RX - 2, -5 + i * 3, TOP), 3) for i in range(6)]; flash(roman, ROW, A("wall", end=True))
     flag = k.group([k.cyl(.07, 5, (0, 0, 2.5), brass, .01), k.box((.06, 1.5, 2.0), (0, .85, 3.7), k.mat("romanred", "#A81E22", .7), .01), k.ball(.2, (0, 0, 5.05), brass)], (RX, 9.3, TOP + 8.6), "flag"); t_ = k.text("SPQR", .5, (-.05, .85, 3.8), brass); t_.rotation_euler[2] = -math.pi / 2; t_.parent = flag; vis([flag], [(ROW, 1e9)])
     # section at the top: hill body in front of which the tunnel is dug
     TN0, TN1 = A("tunnel") - .1, A("under") + .35; mound_ = lambda q: TOP + (.02 if abs(q - RX) < 9 else -DP - .35) if q > SX1 + 3 else TOP - DP - .35
     capz = [SX1 + 3 + i * .5 for i in range(49)]; cap = x.strip("cap", capz, lambda q: TOP + .02 + .3 * ease(1 - abs(q - RX) / 9), TOP - DP - .5, -.012, CW, soilm, grassm); vis([cap], [(RO, HERO)])
+    for a, b, t in ((SX1 + 27, SX1 + 36.4, A("two", 2) - .05), (SX1 + 36.4, SX1 + 45.7, A("two", 2) + .25)): c2 = x.strip("cap2", [a + (b - a) * i / 12 for i in range(13)], TOP + .02, TOP - DP - .5, -.012, CW, soilm, grassm); vis([c2], [(RO, t)])
     def tunnelpts(ro_, n=20): return [(ro_ * math.cos(a / n * math.pi), ro_ * math.sin(a / n * math.pi)) for a in range(n + 1)]
     # the canal goes through as a brick tube, seen cut open: it slides through the hill
     tz = TOP - 5.6; tnA = [SX1 + 3 + i for i in range(40)]; tube_ = x.strip("tunnelvoid", [RX - 13 + i for i in range(27)], tz + 2.1, tz - 2.4, -.02, .0, k.tex("factory_brick", 2.0, tint=(.75, .6, .5))); vis([tube_], [(TN0, HERO)]); inner = x.strip("tunnelin", [RX - 13 + i for i in range(27)], tz + 2.4, tz + 2.1, -.06, CW, k.tex("factory_brick", 2.4, tint=(1.7, 1.4, 1.2))); inner2 = x.strip("tunnelin2", [RX - 13 + i for i in range(27)], tz - 2.4, tz - 2.7, -.06, CW, k.tex("factory_brick", 2.4, tint=(1.7, 1.4, 1.2))); tww = k.water((RX - 13, RX + 13), (-.08, -.03), tz - .3, 2.1, color=WCOL, tint=.8); vis([inner, inner2, tww], [(TN0, HERO)])
@@ -331,7 +341,7 @@ def build(k):
     lamps = [k.ball(.16, (RX - 11 + i * 4.4, -.1, tz + 1.8), k.mat("tl", "#FFE2A8", .4, 0, 0, 0, 4)) for i in range(6)]; vis(lamps, [(TN1 - .1, HERO)])
     lk = []; t = A("locks")
     for j, q in enumerate((RX + 13.4, RX + 22.4)):
-        zz = tz - 2.0 + j * 3.45; g_ = k.group([k.box((9.0, .5, .5), (4.5, .2, .0), conc, .03), k.box((.6, .6, 6.4), (0, -.05, 3.2), gatem, .04), k.box((.62, .62, .5), (0, -.05, 6.6), gatew, .03), boxes("lb", [((0, -.38, .7 + i * .9), (.7, .08, .2)) for i in range(5)], gatew), k.box((9.0, .2, TOP - zz - .1), (4.5, .1, .15 + (TOP - zz - .1) / 2), stonew, .02)], (q, 0, zz), "toplock"); w_ = k.water((q + .35, q + 8.95), (-.14, -.02), zz + 3.6 + .2, 3.2, color=WCOL, tint=.8); tt = A("two", 2) - .05 + j * .3; vis([g_, w_], [(tt - .3, HERO)]); x.fall(g_, tt, 12); x.fall(w_, tt, 12); k.sound("thud", tt, 2); k.sound("wood", tt); k.dust(tt, (q, -.6, zz + 1), 2)
+        zz = tz - 2.0 + j * 3.45; g_ = k.group([k.box((9.0, .5, .5), (4.5, .2, .0), conc, .03), k.box((.6, .6, 6.4), (0, -.05, 3.2), gatem, .04), k.box((.62, .62, .5), (0, -.05, 6.6), gatew, .03), boxes("lb", [((0, -.38, .7 + i * .9), (.7, .08, .2)) for i in range(5)], gatew), k.box((9.0, .2, TOP - zz - .1), (4.5, .05, .15 + (TOP - zz - .1) / 2), stonew, .02)], (q, 0, zz), "toplock"); w_ = k.water((q + .35, q + 8.95), (-.14, -.02), zz + 3.6 + .2, 3.2, color=WCOL, tint=.8); tt = A("two", 2) - .05 + j * .3; vis([g_, w_], [(tt - .3, HERO)]); x.fall(g_, tt, 12); x.fall(w_, tt, 12); k.sound("thud", tt, 2); k.sound("wood", tt); k.dust(tt, (q, -.6, zz + 1), 2)
 
     # ------------------------------------------------------------ sheep, trees, village
     wool, face = k.mat("wool", "#F3EEE2", .95, 0, 0, 0, 0, .9, 14), k.mat("face", "#2B2724", .6)
@@ -380,7 +390,7 @@ def build(k):
                 if round(k.f(a)) <= p.co.x < round(k.f(b)) - 1: p.interpolation = "LINEAR"
                 elif abs(p.co.x - round(k.f(b)) + 1) < .5: p.interpolation = "CONSTANT"
     stand(0, (-7.5, -3.4, .05), -150, armR=(-120, -20), head=(-8, 0)); pose(.5, .3, **x.CHEER, head=(-12, 0)); t = A("boats") - .3; ride(t, LK); k.pose(J, t, .02, **{**x.REST, **STEER}); pose(A("downhill"), .25, **x.CHEER, head=(-6, 0)); pose(A("waterfall") - .1, .2, **x.HEAD, head=(-4, 0))
-    ride(LK, EL); ride(EL, TB); k.pose(J, LK, .02, **{**x.REST, **STEER}); pose(A("does"), .25, armL=(-165, 20), elbowL=0, head=(-6, 0)); pose(EL + .1, .2, **STEER, head=(-16, 0)); pose(A("most"), .5, armR=(-140, -10), elbowR=-120, armL=(0, 9), elbowL=0, head=(24, 0), body=(16, 0))
+    stand(LK, (LX[1] + LEN * .45, CW + 1.7, land(LX[1] + LEN * .45, CW + 1.7)), 20, body=(24, 0), armR=(-60, -8), armL=(-60, 8)); pose(A("cut") + .1, .2, body=(4, 0), armR=(-120, -10), armL=(-120, 10)); ride(BC0, EL); ride(EL, TB); k.pose(J, BC0, .02, **{**x.REST, **STEER}); pose(A("does"), .25, armL=(-165, 20), elbowL=0, head=(-6, 0)); pose(EL + .1, .2, **STEER, head=(-16, 0)); pose(A("most"), .5, armR=(-140, -10), elbowR=-120, armL=(0, 9), elbowL=0, head=(24, 0), body=(16, 0))
     t = TB; stand(t, (BP.x + 3.4, BP.y - 3.6, .05), -150, armR=(-150, -14), head=(-10, 0)); pose(A("bathtub"), .22, **x.CHEER); pose(SN, .16, **x.HEAD, head=(-14, 0)); k.key(rt, "location", SN + .1, (BP.x + 3.4, BP.y - 3.6, .05), "QUAD"); k.key(rt, "location", LND, (BP.x + 6.0, BP.y - 5.4, .05), "CONSTANT")
     stand(WH, (WX - 6.5, -2.4, .06), 170); pose(A("second") - .1, .25, armR=(-150, -14), head=(-22, 0)); t = LD - .3; ride(t, ST); k.pose(J, t, .02, **{**x.REST, **STEER}); pose(LD, .15, **x.CHEER); pose(LD + .6, .3, **STEER); pose(TU0 + .3, .3, **x.CHEER, head=(-10, 0))
     stand(ST, (WX - 7.6, -2.0, .06), 150, armR=(0, -10), head=(-20, -20)); pose(A("pours"), .15, **x.HEAD, head=(-14, -20)); stand(GE, (WX - 5.6, -2.0, .06), 160); pose(A("gears") + .2, .25, armR=(-150, -14), head=(-20, 0)); pose(A("level") + .1, .25, **x.CHEER, head=(-20, 0))
@@ -398,17 +408,17 @@ def build(k):
         (A("Now", 2) - .1, (LX[2] - 7, -19, 9.5), (LX[3] + 4, 2, 9.4), 31, w),
         (A("thirty-five") - .3, (6, -40, 12), (LX[5] - 1, 0, 13.5), 34, w),
         (TB, (BP.x - 5.5, BP.y - 16.5, 5.0), (BP.x + .3, BP.y, 2.7), 33, "cut"),
-        (lift0 - .1, (BP.x - 7, BP.y - 23.5, 3.0), (BP.x + .6, BP.y, 6.4), 31, w),
+        (lift0 - .1, (BP.x - 7, BP.y - 23.5, 3.0), (BP.x + .6, BP.y, 5.6), 30, w),
         (WH, (WX - 17, -30, 8.5), (WX, WY, 12.6), 31, "cut"),
         (A("floating") - .35, (WX - 16.5, WY - 5.5, 7.8), (WX, WY - .3, WZ - ARM + .7), 33, w),
         (A("both") - .12, (WX - 5, -23.5, 12.5), (WX, WY, 12.4), 28, w),
         (A("Now", 3) - .06, (WX + 12, -28, 5.0), (WX, WY, 12.4), 30, w),
-        (A("eight") - .4, (WX - 9.5, -15.5, 3.2), (WX - 1.3, -1, 4.4), 30, w),
-        (ST, (WX + 19, -31, 5.0), (WX + 10.5, WY, 8.2), 28, "cut"),
-        (GE, (WX - 7, -25, 12.5), (WX + .6, WY, 12.4), 28, "cut"),
+        (A("eight") - .4, (WX - 9.5, -15.5, 3.2), (WX - 1.3, -1, 2.0), 29, w),
+        (ST, (WX + 19, -31, 5.0), (WX + 10.8, WY, 6.6), 33, "cut"),
+        (GE, (WX - 7, -25, 12.5), (WX + .3, WY, 11.6), 25, "cut"),
         (RO, (RX - 23, -27, TOP + 7.5), (RX + 1, 5, TOP + 2.6), 32, "cut"),
         (A("So", 8) - .1, (RX - 5, -33, TOP + 1.0), (RX - 1.0, 0, TOP - 1.0), 32, w),
         (A("climb") - .1, (RX + 14, -30, TOP + 1.5), (RX + 18, 0, TOP - 1.2), 31, "cut"),
         (HERO, (WX - 25, -31, 4.6), (WX + 1.4, WY, 11.6), 28, "cut"),
-        (A("only", 3) - .3, (WX - 19, -27, 9.0), (WX, WY, 12.6), 31, g),
-        (END, (WX - 9, -25, 12.5), (WX, WY, 13.0), 31, g)])
+        (A("only", 3) - .3, (WX - 19, -27, 9.0), (WX, WY, 11.8), 25, g),
+        (END, (WX - 13, -30, 10.5), (WX, WY, 11.8), 25, g)])
