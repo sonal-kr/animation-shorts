@@ -1,6 +1,6 @@
 """Runaway truck ramp. The mountain road comes down along x (left), bends away to the back at x = 0; the ramp goes straight on, uphill, x 4 to 88.
 Cut face at y = CY just in front of the truck's near wheels; the front half of the world is hidden only in section shots, on hard cuts."""
-import bpy, bmesh, math, random
+import bpy, bmesh, functools, math, random
 from mathutils import Vector, noise
 from extras import Extras, RAD
 
@@ -11,7 +11,7 @@ def P(x, y, dz): return (x, y, RZ(x) + dz)
 
 
 def build(k):
-    x = Extras(k); A, R, END = k.at, x.R, x.END; vis, flash, boxes, beams, track, ease = x.vis, x.flash, x.boxes, x.beams, x.track, x.ease
+    x = Extras(k); A, R, END = functools.lru_cache(None)(k.at), x.R, x.END; vis, flash, boxes, beams, track, ease = x.vis, x.flash, x.boxes, x.beams, x.track, x.ease
     # ------------------------------------------------------------ the important moments
     CR = A("stop") + .04                                     # crash
     S1 = A("So") - .06                                       # wall gone, side road
@@ -29,9 +29,9 @@ def build(k):
     # ------------------------------------------------------------ materials
     red, white, dark, black = k.mat("cab", "#C8221A", .28, 0, 0, .7), k.mat("body", "#ECEAE3", .4, 0, 0, .3), k.mat("darkm", "#23262A", .55), k.mat("tyre", "#17181A", .85, 0, 0, 0, 0, .3, 60)
     steel, chrome = k.mat("steel", "#A9AFB4", .32, 1), k.mat("chrome", "#DDE2E6", .1, 1); glass = k.mat("glass", "#26343C", .05, .1, 0, .9); lamp = k.mat("lamp", "#FFF3D6", .2, 0, 0, .5, .8); amber = k.mat("amber", "#FF8A1E", .3, 0, 0, .5, .4); tail = k.mat("tail", "#C4140E", .3, 0, 0, .5, .3)
-    yellow = k.mat("tow", "#F2B50C", .3, 0, 0, .6); orangem = x.island(k.mat("orange", "#F5820F", .42, 0, 0, .25, 0, .12, 60), .82, 1.15); leafm = k.mat("oleaf", "#3E7D2A", .5)
+    yellow = k.mat("tow", "#F2B50C", .3, 0, 0, .6); orangem = x.island(k.mat("orange", "#F06A00", .42, 0, 0, .25, 0, .12, 60), .82, 1.15); leafm = k.mat("oleaf", "#3E7D2A", .5)
     conc = k.tex("brushed_concrete", 2.6, tint=(1.6, 1.58, 1.5), bump=.6, spec=.25, sat=.6); wallm = x.island(conc.copy(), .8, 1.12); asphalt = x.twoscale(k.tex("asphalt_02", 4.0, tint=(1.35, 1.35, 1.38), spec=.2).copy(), .3); newasph = k.tex("asphalt_02", 3.0, tint=(.85, .87, .92), spec=.25)
-    grassm = x.patchy(x.twoscale(k.tex("leafy_grass", 5.0, tint=(.78, 1.28, .52), bump=.9, spec=.1, sat=1.05).copy(), .31), .035, .66, 1.18)
+    grassm = x.patchy(x.twoscale(k.tex("leafy_grass", 5.0, tint=(.5, .96, .34), bump=.9, spec=.08, sat=1.05).copy(), .31), .035, .66, 1.18)
     soilm = x.soil(((-9, (.44, .37, .32)), (-5.0, (.56, .46, .38)), (-2.4, (.7, .57, .45)), (-2.2, (.6, .48, .38)), (-.55, (.5, .4, .32)), (-.35, (.42, .34, .28)), (.5, (.42, .35, .28))), 2.5)
     paintw, painty, rope = k.mat("paint", "#E9E9E4", .6), k.mat("painty", "#EBB514", .55), k.mat("rope", "#2A2B2E", .5, .5); linerm = k.mat("liner", "#1C1E22", .35, 0, 0, .3, 0, .25, 3); pipem = k.mat("pipe", "#E8702A", .4, 0, 0, .3)
     crushedm = [k.mat(f"crush{i}", c, .85, 0, 0, 0, 0, .3, 22) for i, c in enumerate(("#8B9096", "#74797F", "#A3A6A8"))]; roundm = [k.mat(f"round{i}", c, .5, 0, 0, .12, 0, .08, 14) for i, c in enumerate(("#C9B08A", "#A98F6E", "#DCCBAC", "#8F8478", "#B79468"))]
@@ -69,7 +69,7 @@ def build(k):
     plug = x.strip("plug", RX, lambda q: RZ(q), lambda q: RZ(q) - 1, -HW, HW, soilm, grassm); vis([plug], [(0, S2 + .7)])
     pitU = [x.strip("pitU", RX, Ub, lambda q: RZ(q) - 16, CY, HW, soilm), x.strip("rimU", RX, lambda q: RZ(q) - .005, Ub, HW - .02, HW + .4, soilm)]; vis(pitU, [(S2 + .4, C2a)])
     pitT = [x.strip("pitT", RX, Tb, lambda q: RZ(q) - 16, CY, HW, soilm), x.strip("rimT", RX, lambda q: RZ(q) - .005, Tb, HW - .02, HW + .4, soilm)]; vis(pitT, [(C2a, 1e9)])
-    x.hills(430, 150, "#7E978F", 1, base=60, step=20, rough=.004); x.hills(700, 260, "#9DB1B8", 2, base=90, step=26, rough=.003)
+    x.hills(430, 150, "#54735C", 1, base=60, step=20, rough=.004); x.hills(700, 260, "#6F8C9C", 2, base=90, step=26, rough=.003)
 
     # ------------------------------------------------------------ roads
     def ribbon(name, pts, half, dz, mat, off=0.0):
@@ -391,7 +391,7 @@ def build(k):
         seg = [((a, y - .06 * (1 if y > 0 else -1), RZ(a) + z), (a + 4, y - .06 * (1 if y > 0 else -1), RZ(a + 4) + z), .06, .13) for a in range(a0, a1, 4) for z in (.55, .72)]; g = [boxes("railpost", lst, steel), beams("railbar", seg, steel, .01)]; (vis(g, FRONT) if y < 0 else None)
     # grass blades along the ramp and the cut
     gc = bpy.data.collections.new("tufts"); k.lib.children.link(gc)
-    for i in range(4): k._blades(gc, 70 + i, 60, .2, .16, k.grass_mat("wild", "#4C7420", "#A9B94A"))
+    for i in range(4): k._blades(gc, 70 + i, 60, .2, .16, k.grass_mat("wild", "#42691C", "#8CA83C"))
     for y0, y1, sp_, m in ((4.05, 10.5, None, 26), (-9.5, -4.05, FRONT, 26)):
         gx = [i * 2.0 for i in range(-18, 46)]; pl = x.grid("tuftplane", gx, [y0, (y0 + y1) / 2, y1], lambda a, b: H(a, b) + .01, grassm, lambda a, b: a < 14 and b > 4 and near(a, b)[0] < 6); k.scatter(pl, gc, m, (.6, 1.5), 3, keep=False)
         if sp_: vis([pl], sp_)
@@ -432,13 +432,13 @@ def build(k):
         (C1a, P(39.6, -5.2, 1.1), P(40, -1.6, .62), 40, "cut"),
         (A("and", 1) - .12, P(42.5, -13.5, 1.5), P(41.5, 0, .75), 34, w),
         (A("smooth") - .28, P(39.6, -5.2, 1.0), P(40, -1.6, .5), 40, w),
-        (A("Now", 2) - .1, P(43.4, -13.8, 1.0), P(41.0, 0, .55), 34, w),
+        (A("Now", 2) - .1, P(43.6, -13.8, 1.0), P(42.1, 0, .4), 34, w),
         (C1b, P(63, -15, 10.5), P(36, 0, -.2), 32, "cut"),
         (A("But", 4) - .1, P(-46, -8.2, 2.3), P(-72, -1.2, 2.3), 33, w),
         (NB - .62, P(32, -11.5, 3.6), P(15.5, 0, 1.7), 31, w),
         (C2a, P(8.8, -10.6, 1.0), P(7.6, 0, -.1), 34, "cut"),
         (A("and", 3) - .05, P(9.2, -10.4, 1.0), P(8.2, 0, -.1), 34, g),
-        (A("three") + .1, P(34.4, -11.2, 1.1), P(34.0, 0, .05), 34, g),
+        (A("three") + .1, P(35.6, -11.2, 1.1), P(35.3, 0, -.05), 34, g),
         (C2b, P(-15, -15, 8.5), P(21, 1, 0), 31, "cut"),
         (A("and", 4) - .12, P(26.8, -7.4, 2.0), P(30.1, -.6, .85), 35, w),
         (C3a, P(30.6, -11.8, 1.3), P(29.4, 0, -.3), 33, "cut"),
