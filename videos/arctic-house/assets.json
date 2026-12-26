@@ -1,3 +1,3 @@
 {"hdri": ["kloofendal_48d_partly_cloudy_puresky@4k"],
- "texture": ["snow_02@2k", "excavated_soil_wall@2k", "leafy_grass@2k", "wood_planks@1k", "corrugated_iron_02@1k", "kitchen_wood@1k"],
+ "texture": ["snow_02@2k", "excavated_soil_wall@2k", "brown_mud_dry@2k", "leafy_grass@2k", "wood_planks@1k", "corrugated_iron_02@1k", "kitchen_wood@1k"],
  "model": ["electric_stove@1k", "barrel_stove@1k", "WoodenTable_01@1k", "painted_wooden_chair_01@1k", "pot_enamel_01@1k", "Shelf_01@1k", "fir_sapling_medium@1k", "fir_sapling@1k", "Barrel_01@1k", "namaqualand_boulder_02@1k", "metal_toolbox@1k"]}
