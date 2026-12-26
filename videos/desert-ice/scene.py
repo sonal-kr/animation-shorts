@@ -56,6 +56,15 @@ def build(k):
         o = k.add(name, v, f, mat)
         if bevel: b = o.modifiers.new("bevel", "BEVEL"); b.width, b.segments = bevel, 2
         return o
+    def softdust(color):
+        """Soft, broken-up dust instead of clean see-through balls: k.dust picks this material up by its name."""
+        m = k.mats["dust" + color] = bpy.data.materials.new("dust"); m.use_nodes = True; q, w = m.node_tree.nodes, m.node_tree.links; q.remove(q["Principled BSDF"])
+        geo, dot, ab, pw, inf, nz, mr, m1, m2, tr, df, mx = (q.new("ShaderNode" + x) for x in ("NewGeometry", "VectorMath", "Math", "Math", "ObjectInfo", "TexNoise", "MapRange", "Math", "Math", "BsdfTransparent", "BsdfDiffuse", "MixShader"))
+        dot.operation = "DOT_PRODUCT"; w.new(geo.outputs["Normal"], dot.inputs[0]); w.new(geo.outputs["Incoming"], dot.inputs[1]); ab.operation = "ABSOLUTE"; w.new(dot.outputs["Value"], ab.inputs[0]); pw.operation = "POWER"; pw.inputs[1].default_value = 2.6; w.new(ab.outputs[0], pw.inputs[0])
+        nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 2.4, 5; w.new(geo.outputs["Position"], nz.inputs["Vector"]); w.new(nz.outputs["Fac"], mr.inputs["Value"]); mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = .36, .62, .15, 1.7
+        m1.operation = m2.operation = "MULTIPLY"; w.new(pw.outputs[0], m1.inputs[0]); w.new(mr.outputs[0], m1.inputs[1]); w.new(m1.outputs[0], m2.inputs[0]); w.new(inf.outputs["Alpha"], m2.inputs[1]); df.inputs[0].default_value = (*(((int(color[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (1, 3, 5)), 1)
+        w.new(m2.outputs[0], mx.inputs[0]); w.new(tr.outputs[0], mx.inputs[1]); w.new(df.outputs[0], mx.inputs[2]); w.new(mx.outputs[0], q["Material Output"].inputs[0])
+    for c_ in ("#CDB9A0", "#CFE6EE", "#DDEFF5"): softdust(c_)
     def cube8(cx, cy, z, sx, sy, sz, a=0.0):
         c, s = math.cos(a), math.sin(a); p = [(-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2)]
         return [(cx + x * c - y * s, cy + x * s + y * c, zz) for zz in (z, z + sz) for x, y in p]
@@ -395,7 +404,7 @@ def build(k):
                     g_ = .014 / rb; a_, b_ = a + (g_ if a > 0 else 0), b - (g_ if b < math.pi else 0); jt = R.uniform(-.02, .02) if j == lay - 1 else 0; r0, r1 = ra + .012, rb - .012 + jt; ps = [(r0, a_), (r1, a_), (r1, b_), (r0, b_)]
                     it.append([(DX + r_ * math.cos(q), half * r_ * math.sin(q), zz) for zz in (z + .012, z + ch - .012) for r_, q in (ps if half > 0 else ps[::-1])])
             o = blocks("dome", it, mud, .022)
-            S_ = 40; ra, rb = ri + .05, ro_ - .06; v = [(DX + r_ * math.cos(q / S_ * math.pi), half * (r_ * math.sin(q / S_ * math.pi) + (.02 if q in (0, S_) else 0)), zz) for zz in (z, z + ch) for r_ in (ra, rb) for q in range(S_ + 1)]; M = S_ + 1; f = []
+            S_ = 40; ra, rb = ri + .05, ro_ - .16; v = [(DX + r_ * math.cos(q / S_ * math.pi), half * (r_ * math.sin(q / S_ * math.pi) + (.02 if q in (0, S_) else 0)), zz) for zz in (z, z + ch) for r_ in (ra, rb) for q in range(S_ + 1)]; M = S_ + 1; f = []
             for q in range(S_): f += [(q, q + 1, M + q + 1, M + q), (2 * M + q, 3 * M + q, 3 * M + q + 1, 2 * M + q + 1), (q, 2 * M + q, 2 * M + q + 1, q + 1), (M + q, M + q + 1, 3 * M + q + 1, 3 * M + q)]
             f += [(0, M, 3 * M, 2 * M), (S_, 2 * M + S_, 3 * M + S_, M + S_)]; m_ = k.add("domecore", v, f, core); m_.parent = o
             vis([o], cut(spans, t - .3)); fall(o, t, 7)
@@ -405,7 +414,8 @@ def build(k):
     flash(mud, y0, y0 + .6); k.sound("impact", y0); k.sound("thunder", y0, -4)
     plug = k.group([k.cyl(.78, .3, (0, 0, .15), plaster, .05), k.ball(.55, (0, 0, .25), plaster, (1, 1, .5))], (DX, 0, DH), "plug"); HO = A("tiny"); vis([plug], [(t1 - .2, HO + 1.0)]); fall(plug, t1 + .05, 6)
     k.key(plug, "location", HO - .1, (DX, 0, DH), "QUAD", "EASE_OUT"); k.key(plug, "location", HO + .7, (DX + 5, -2, DH + 9)); k.sound("pop", HO - .05, 6); k.sound("impact", HO, -2)
-    door = k.group([k.box((2.5, 2.4, 3.0), (0, 0, 1.4), plaster, .12), k.box((2.75, 2.6, .28), (0, 0, 2.95), plaster, .06), k.box((1.15, .1, 1.75), (0, -1.2, .87), darkw, .02), k.cyl(.575, .1, (0, -1.2, 1.75), darkw, 0, 40), k.box((.5, .06, 1.6), (-.26, -1.25, .82), wood, .015), k.box((.5, .06, 1.6), (.26, -1.25, .82), wood, .015)], (DX + .4, -6.1, 0), "door"); door.children[3].rotation_euler[0] = math.pi / 2
+    arch = k.cyl(.575, .1, (0, -1.2, 1.75), darkw, 0, 40); arch.rotation_euler[0] = math.pi / 2
+    door = k.group([k.box((2.5, 2.4, 3.0), (0, 0, 1.4), plaster, .12), k.box((2.75, 2.6, .28), (0, 0, 2.95), plaster, .06), k.box((1.15, .1, 1.75), (0, -1.2, .87), darkw, .02), arch, k.box((.5, .06, 1.6), (-.26, -1.25, .82), wood, .015), k.box((.5, .06, 1.6), (.26, -1.25, .82), wood, .015)], (DX + .4, -6.1, 0), "door")
     vis([door], cut([q for q in FRONT if q[0] != IN0], t0 + .7) + [(IN1, 1e9)]); fall(door, t0 + 1.0, 6); k.sound("thud", t0 + 1.0)
     # sunbeams
     def beam(name, r0, r1, L_, el, az, base, alpha):
