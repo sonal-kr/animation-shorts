@@ -110,8 +110,8 @@ def build(k):
     look(0, "day"); sunset(A("overnight") - .75, 1.9); sunrise(A("But") - .1, 1.5)
     sunset(A("clear") - .35, 1.3); sunrise(A("But", 2), 1.9)
     sunset(A("Now") - .1, .55); sunrise(A("fresh") - .02, .75)
-    look(A("summer") - .4, "day"); look(A("summer") + .3, "hot"); look(A("So", 3) - .05, "hot", "CONSTANT"); look(A("So", 3), "day")
-    look(A("Now", 2), "day"); look(A("shines"), "noon"); look(A("Here's") - .06, "noon", "CONSTANT"); look(A("Here's") - .04, "day")
+    look(A("summer") - .4, "day"); look(A("summer") + .3, "hot", "CONSTANT"); look(A("So", 3) - .05, "day")
+    look(A("Now", 2), "day"); look(A("shines"), "noon", "CONSTANT"); look(A("Here's") - .05, "day")
 
     # ------------------------------------------------------------ materials
     sand = k.tex("sandy_gravel_02", 3.2, tint=(1.45, 1.4, 1.22), bump=1.2, spec=.15, sat=.72)
@@ -459,6 +459,8 @@ def build(k):
     rest = dict(armR=(0, -9), armL=(0, 9), elbowR=0, elbowL=0, head=(0, 0), body=(0, 0))
     def reset(t): k.pose(J, t, .02, **rest)
     stand(0, (-1.15, -5.55, 0), -22); k.pose(J, None, armR=(-35, -10), elbowR=-30, armL=(-35, 10), elbowL=-30, head=(12, -18)); k.pose(J, A("overnight"), .5, armR=(0, -12), armL=(0, 12), elbowR=0, elbowL=0, head=(26, 0)); k.pose(J, A("sunrise"), .3, head=(-6, 0))
+    for q in range(12): s = q % 2 * 2 - 1; k.pose(J, 4.0 + q * .11, .1, body=(5, 5 * s), armR=(-22, -6 - 3 * s), armL=(-22, 6 - 3 * s), elbowR=-70, elbowL=-70)  # shivers in the cold
+    k.pose(J, A("But") - .05, .15, body=(0, 0), armR=(0, -12), armL=(0, 12), elbowR=0, elbowL=0)
     k.pose(J, A("all") - .1, .35, body=(24, 0), head=(22, -20), armR=(-30, -16), armL=(-30, 16)); k.pose(J, A("bucket", 2) - .35, .25, body=(0, 0), head=(4, -10), armR=(-28, -52), armL=(-28, 52), elbowR=-75, elbowL=-75)
     t = A("So") - .06; stand(t, (-3.95, 6.0, 0), -90); reset(t); k.pose(J, t + .03, .05, armR=(-72, -4), armL=(-72, 4), elbowR=-18, elbowL=-18, head=(14, 0))
     t = A("clear") - .5; stand(t, (-3.4, 12.5, 0), -60); reset(t); k.pose(J, A("escapes"), .5, head=(-38, 0), armR=(-150, -18))
@@ -493,9 +495,9 @@ def build(k):
         return o
     a = area((DX, -1.0, 6.5), 4, 1, (1, .9, .76), ((0, 0), (IN0 - .02, 0), (IN0, 620), (A("it's") - .1, 560), (A("pitch") + .3, 9), (A("black") + .35, 9), (A("So", 6) + .2, 22), (HO - .02, 26), (HO + .35, 420), (IN1 - .02, 420), (IN1, 0)))
     rimf = area((DX - 3.2, 2.6, 2.6), 1.5, 1, (.45, .6, 1), ((0, 0), (IN0 - .02, 0), (IN0, 60), (A("pitch") + .25, 85), (A("So", 6) + .2, 130), (HO, 130), (IN1 - .02, 60), (IN1, 0))); rimf.rotation_euler = (math.radians(40), 0, math.radians(-130))
-    look(IN0 - .06, "day", "CONSTANT"); look(IN0 - .04, "noon", "CONSTANT"); el = 84.5
-    k.key(sun, "rotation_euler", IN0 - .03, (math.radians(90 - el), 0, math.radians(-55)), "CONSTANT"); k.key(sun.data, "energy", IN0 - .03, 9.0, "CONSTANT")
-    look(IN1 - .03, "day")
+    look(IN0 - .06, "day", "CONSTANT"); look(IN0, "noon", "CONSTANT"); el = 84.5
+    k.key(sun, "rotation_euler", IN0, (math.radians(90 - el), 0, math.radians(-55)), "CONSTANT"); k.key(sun.data, "energy", IN0, 9.0, "CONSTANT")
+    look(IN1, "day")
     bh = beam("beamhole", .42, .62, DH - FL, el, -55, (HX, HY, FL), .17); vis([bh], [(HO, IN1)]); k.sound("thud", A("black"))
     mote = k.mat("mote", "#FFE9C0", .6, 0, 0, 0, 2.2); rm_ = random.Random(8)
     for q in range(46):  # dust drifting in the light
