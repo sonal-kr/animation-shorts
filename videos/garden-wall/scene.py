@@ -279,7 +279,7 @@ def build(k):
                 else: xe = GL + .06; pts = [(x0 + bat(zb_), zb_), (xe + bat(zb_), zb_), (xe + bat(zt_), zt_), (x0 + bat(zt_), zt_)]
                 o = x.side(nm, pts, p, q, mt); o.parent = whole; vis([o], [(tb_, 1e9)] if s_ == 0 else cut(FRONT, tb_)); k.key(o, "location", tb_, (0, 0, .5), "QUAD", "EASE_IN"); k.key(o, "location", tb_ + .16, (0, 0, 0))
                 if x1 and s_ == 0: g2 = facing("gvf", pts, gravb, 2000); g2.parent = whole; vis([g2], cut(SECT, tb_ + .1))
-            xe = GL + .06; back_ = fillpts(hz, zb_, zt_, xe, bat); o = x.side("backfill", back_, p, q, fillm); vis([o], [(tb_, 1e9)] if s_ == 0 else cut(FRONT, tb_))
+            xe = GL + .06; back_ = fillpts(hz, zb_, zt_, xe, bat); o = x.side("backfill", back_, p or .004, q, fillm); vis([o], [(tb_, 1e9)] if s_ == 0 else cut(FRONT, tb_))
         k.sound("dirt", tb_ + .1)
     fb3 = x.side("fab3", [(.612, 0), (.632, 0), (.632 + bat(2.42), 2.42), (.612 + bat(2.42), 2.42)], -.025, 0, fabric); fb3.parent = whole; vis([fb3], [(T0[4] + .3, D3)]); flash(gridm, A("grid") + .1, A("grid", end=True) + .2)
     LW = T0[4] + .5; DIG0, DIG1 = A("dig", 2) - .1, A("new") + .1; lt = dual(lambda p, q: [turf("lawnG", .32 + bat(2.4), top2 + .05, lambda _: 2.4, p, q, seed=5)], LW)
