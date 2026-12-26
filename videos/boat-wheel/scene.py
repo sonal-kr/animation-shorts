@@ -374,7 +374,7 @@ def build(k):
         """Builder stands at the tiller and moves with the boat."""
         def m(t):
             (px, py, pz), h_, tl = bpos(t); c, s = math.cos(RAD(h_)), math.sin(RAD(h_)); tl = RAD(tl) * (1 if h_ == 0 else -1); ox = off[0] * math.cos(tl) + off[2] * math.sin(tl); oz = off[2] * math.cos(tl) - off[0] * math.sin(tl); return (px + ox * c, py + ox * s, pz + oz)
-        for fr_ in range(round(k.f(a)), round(k.f(b))): u = (fr_ - 1) / k.fps; rt.location = m(u); rt.keyframe_insert("location", frame=fr_); rt.rotation_euler = (0, 0, RAD(bpos(u)[1] + 90)); rt.keyframe_insert("rotation_euler", frame=fr_)
+        for fr_ in range(round(k.f(a)), round(k.f(b))): u = max(a + 1e-4, (fr_ - 1) / k.fps); rt.location = m(u); rt.keyframe_insert("location", frame=fr_); rt.rotation_euler = (0, 0, RAD(bpos(u)[1] + 90)); rt.keyframe_insert("rotation_euler", frame=fr_)
         for c in rt.animation_data.action.fcurves:
             for p in c.keyframe_points:
                 if round(k.f(a)) <= p.co.x < round(k.f(b)) - 1: p.interpolation = "LINEAR"
