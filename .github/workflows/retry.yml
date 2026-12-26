@@ -1,0 +1,17 @@
+# A final or draft that ends with a failed piece is repeated by itself: only the failed pieces, at most twice.
+name: retry
+on:
+  workflow_run:
+    workflows: [render]
+    types: [completed]
+permissions: { actions: write }
+jobs:
+  retry:
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out')
+      && github.event.workflow_run.run_attempt < 3
+      && endsWith(github.event.workflow_run.display_title, ' full')
+    runs-on: ubuntu-24.04
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", ID: "${{ github.event.workflow_run.id }}" }
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$ID/rerun-failed-jobs"
