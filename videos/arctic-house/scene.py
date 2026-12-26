@@ -93,7 +93,9 @@ def build(k):
             return keys[-1][1]
         fn.keys = keys; return fn
     def bake(o, prop, fn, cuts=()):
-        val = fn(0); setattr(o, prop, val); o.keyframe_insert(prop, frame=1); vals = [fn((f - 1) / k.fps) for f in range(1, LAST + 1)]; cf = [round(k.f(c)) - 1 for c in cuts]
+        val = fn(0); setattr(o, prop, val); o.keyframe_insert(prop, frame=1); cuts = [*cuts, INS0, DRILL0, UTI0]; at = {round(k.f(c)): c for c in cuts}
+        T = lambda f: max((f - 1) / k.fps, at[f] + 1e-4) if f in at else min((f - 1) / k.fps, at[f + 1] - .0345) if f + 1 in at else (f - 1) / k.fps  # old value before a cut, new value after it
+        vals = [fn(T(f)) for f in range(1, LAST + 1)]; cf = [round(k.f(c)) - 1 for c in cuts]
         for fc in o.animation_data.action.fcurves:
             if fc.data_path != prop: continue
             i = fc.array_index; pts = fc.keyframe_points; pts.add(LAST - 1); co = []

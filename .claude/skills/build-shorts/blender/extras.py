@@ -159,7 +159,8 @@ class Extras:
         return fn
     def bake(x, o, prop, fn, cuts=(), t0=0, t1=None):
         """One key per frame, straight lines in between; no blur across cuts."""
-        k = x.k; a, b = round(k.f(t0)), min(x.LAST, round(k.f(t1)) if t1 else x.LAST); fs = range(a, b + 1); vals = [fn((f - 1) / k.fps) for f in fs]; setattr(o, prop, vals[0]); o.keyframe_insert(prop, frame=a); cf = {round(k.f(c)) - 1 for c in cuts}
+        k = x.k; a, b = round(k.f(t0)), min(x.LAST, round(k.f(t1)) if t1 else x.LAST); fs = range(a, b + 1); at = {round(k.f(c)): c + 1e-4 for c in cuts}  # the first frame after a cut may lie just before the cut time: read the new value there
+        vals = [fn(max((f - 1) / k.fps, at.get(f, 0))) for f in fs]; setattr(o, prop, vals[0]); o.keyframe_insert(prop, frame=a); cf = {round(k.f(c)) - 1 for c in cuts}
         path = prop if isinstance(o, bpy.types.ID) else o.path_from_id(prop); ad = (o if isinstance(o, bpy.types.ID) else o.id_data).animation_data
         for fc in ad.action.fcurves:
             if fc.data_path != path: continue
