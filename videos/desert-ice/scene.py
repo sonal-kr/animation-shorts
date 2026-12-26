@@ -1,7 +1,7 @@
 """Desert ice (yakhchal). One site: pool + shade wall on the left, pit and dome on the right.
 Sun comes from -X, so the wall shades the pool. Cut face at y=0 through the pit centre; the front half is swapped on hard cuts."""
 import bpy, math, random
-from mathutils import Vector, noise
+from mathutils import Euler, Vector, noise
 
 DX = 3.0                      # dome / pit centre is (DX, 0)
 PIT_R, PIT_D = 4.4, 5.0
@@ -118,7 +118,9 @@ def build(k):
     ice = k.mat("ice", "#BFE2EF", .14, 0, 0, .6, 0, .22, 5); island(ice, .82, 1.08)
     ice.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = .25; ice.node_tree.nodes["Principled BSDF"].inputs["Subsurface Radius"].default_value = (.08, .16, .2)
     red, white, steel = k.mat("red", "#C8281E", .35), k.mat("white", "#F3F1EA", .35, 0, 0, .3), k.mat("steel", "#C9CED2", .22, 1)
-    wat = k.mat("wat", "#6FB9C9", .06, 0, 0, .8); wat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = .72
+    wat = k.mat("wat", "#6FB9C9", .05, 0, 0, .9, 0, .35, 6); wat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = .62
+    q_, w_ = wat.node_tree.nodes, wat.node_tree.links; g_, mp, nz, mx = (q_.new("ShaderNode" + t) for t in ("NewGeometry", "Mapping", "TexNoise", "Mix")); mp.inputs["Scale"].default_value = (5, 5, 1.1); nz.inputs["Detail"].default_value = 5; nz.inputs["Scale"].default_value = 1.6; mx.data_type = "RGBA"  # streaks of light and dark in running water
+    mx.inputs[6].default_value, mx.inputs[7].default_value = (.07, .33, .45, 1), (.62, .88, .93, 1); w_.new(g_.outputs["Position"], mp.inputs["Vector"]); w_.new(mp.outputs[0], nz.inputs["Vector"]); w_.new(nz.outputs["Fac"], mx.inputs[0]); w_.new(mx.outputs[2], q_["Principled BSDF"].inputs["Base Color"])
     def soil():
         m = k.tex("excavated_soil_wall", 7.5, tint=(1, 1, 1), bump=1.0, spec=.1, sat=.55).copy(); q, w = m.node_tree.nodes, m.node_tree.links
         geo, sep, nz, ad, mr, ramp, sc = (q.new("ShaderNode" + t) for t in ("NewGeometry", "SeparateXYZ", "TexNoise", "Math", "MapRange", "ValToRGB", "VectorMath")); nz.inputs["Scale"].default_value = 1.1; ad.operation = "MULTIPLY_ADD"; ad.inputs[1].default_value = .5
@@ -285,7 +287,7 @@ def build(k):
         vis([g], [(t, A("That's"))]); k.key(g, "location", t, (x, y, -3.4), "SINE", "EASE_IN"); k.key(g, "location", t + 2.3, (x, y, 46));
     k.sound("whoosh", A("escapes")); k.sound("whoosh", A("space"), -2)
     bd = board("RADIATIVE\nCOOLING", 2.5, 1.15, (-8.1, 11.0, -.35), 32, .36, .9); vis([bd], [(A("radiative") - .3, A("sun") - .5)]); fall(bd, A("radiative"), 6); k.sound("wood", A("radiative")); k.dust(A("radiative"), (-8.1, 11, 0), .8, "#CFE6EE"); flash(boardm, A("radiative"), A("cooling", end=True) - .1)
-    th = k.group([k.box((.62, .08, 2.5), (0, 0, 1.45), white, .04), k.cyl(.17, .06, (0, -.06, .55), red, .01), k.box((.09, .05, .78), (0, -.06, .95), red, .01), k.box((.1, .03, 1.3), (0, -.045, 1.6), steel, .01), k.box((.08, .08, .8), (0, .05, .1), wood)] + [k.box((.14 if q % 5 else .22, .02, .02), (.17, -.045, .85 + q * .11), ink, 0) for q in range(15)] + [k.text("+1°C", .3, (0, -.05, 2.42), red)], (-5.7, 8.4, -.35), "thermo"); th.rotation_euler[2] = math.radians(18)
+    th = k.group([k.box((.62, .08, 2.5), (0, 0, 1.45), white, .04), k.cyl(.17, .06, (0, -.06, .55), red, .01), k.box((.09, .05, .78), (0, -.06, .95), red, .01), k.box((.1, .03, 1.3), (0, -.045, 1.6), steel, .01), k.box((.08, .08, .8), (0, .05, .1), wood)] + [k.box((.14 if q % 5 else .22, .02, .02), (.17, -.045, .85 + q * .11), ink, 0) for q in range(14)] + [k.text("+1°C", .3, (0, -.05, 2.42), red)], (-5.7, 8.4, -.35), "thermo"); th.rotation_euler[2] = math.radians(18)
     t = A("above"); vis([th], [(A("air") - .32, A("sun") - .5)]); fall(th, A("air"), 5); k.sound("wood", A("air")); k.dust(A("air"), (-5.7, 8.4, 0), .6, "#CFE6EE"); flash(red, t, t + .45)
 
     # ------------------------------------------------------------ ten meter wall
@@ -321,9 +323,16 @@ def build(k):
         k.key(o, "rotation_euler", t - .5, (R.uniform(-2, 2), R.uniform(-2, 2), 0), "LINEAR"); k.key(o, "rotation_euler", t, (R.uniform(-.16, .16), R.uniform(-.16, .16), a))
         q = A("freezes"); k.key(o, "location", q, (x, y, zz), "SINE"); k.key(o, "location", LUMP, (DX + (x - DX) * .72, 1.9 + (y - 1.9) * .72, zz + .12))
         if i % 5 == 0: k.sound("glass", t, -5); k.sound("thud", t, -6)
-    lump = k.ball(1, (DX, 2.35, -PIT_D + 1.65), ice, (2.75, 2.2, 1.75)); dm = lump.data
-    for vv in dm.vertices: d = 1 + .16 * noise.noise(vv.co * 2.1) + .05 * noise.noise(vv.co * 6); vv.co = vv.co * d
-    for vv in dm.vertices: vv.co.z = max(-.93, min(.8, vv.co.z))
+    LZ = -PIT_D + 1.5; rl = random.Random(5); it = [cube8(-.3, -.15, .9, 1.9, 1.5, .61)]  # the flat top slab carries the builder
+    for lz, rx, ry in ((-1.5, 2.5, 1.75), (-.95, 2.75, 1.95), (-.4, 2.55, 1.85), (.15, 2.1, 1.5), (.62, 1.45, 1.05)):
+        for q in range(15):
+            aa = q * 2.4 + lz; d_ = math.sqrt((q + .5) / 15); cx, cy = rx * .78 * d_ * math.cos(aa), ry * .72 * d_ * math.sin(aa)
+            m3 = Euler((rl.uniform(-.24, .24), rl.uniform(-.24, .24), rl.uniform(-.6, .6))).to_matrix(); it.append([tuple(m3 @ Vector(c) + Vector((cx, cy, lz + .3))) for c in cube8(0, 0, -.3, 1.15, .85, .6)])
+    lumpm = k.mats["lump"] = bpy.data.materials.new("lump"); lumpm.use_nodes = True; q_, w_ = lumpm.node_tree.nodes, lumpm.node_tree.links; bs = q_["Principled BSDF"]
+    geo, vo, cr, mxc, nz, bp = (q_.new("ShaderNode" + t) for t in ("TexCoord", "TexVoronoi", "MapRange", "Mix", "TexNoise", "Bump")); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 1.5; nz.inputs["Scale"].default_value = 3.5; nz.inputs["Detail"].default_value = 6
+    w_.new(geo.outputs["Object"], vo.inputs["Vector"]); w_.new(geo.outputs["Object"], nz.inputs["Vector"]); w_.new(vo.outputs["Distance"], cr.inputs["Value"]); cr.inputs["From Max"].default_value = .035; mxc.data_type = "RGBA"; mxc.inputs[6].default_value, mxc.inputs[7].default_value = (.93, .98, 1, 1), (.40, .68, .80, 1)
+    w_.new(cr.outputs[0], mxc.inputs[0]); w_.new(mxc.outputs[2], bs.inputs["Base Color"]); w_.new(nz.outputs["Fac"], bp.inputs["Height"]); bp.inputs["Strength"].default_value = .25; w_.new(bp.outputs[0], bs.inputs["Normal"]); bs.inputs["Roughness"].default_value = .12; bs.inputs["Coat Weight"].default_value = .7; bs.inputs["Subsurface Weight"].default_value = .2; bs.inputs["Subsurface Radius"].default_value = (.08, .16, .2)
+    lump = blocks("lump", it, lumpm, 0); lump.location = (DX, 2.35, LZ); rm = lump.modifiers.new("fuse", "REMESH"); rm.mode, rm.voxel_size, rm.use_smooth_shade = "VOXEL", .055, True; sm = lump.modifiers.new("soft", "SMOOTH"); sm.factor, sm.iterations = .5, 5
     vis([lump], [(LUMP, A("put") - .02)]); s = tuple(lump.scale); k.key(lump, "scale", LUMP, tuple(q * .8 for q in s), "CUBIC", "EASE_OUT"); k.key(lump, "scale", LUMP + .16, tuple(q * 1.07 for q in s)); k.key(lump, "scale", LUMP + .28, s); k.sound("glass", LUMP); k.sound("impact", LUMP + .05, -4); k.dust(LUMP, (DX, .6, -3.6), 2.2, "#DDEFF5", 16)
 
     ICEH, STH, PER = .55, .2, 5; TOP = -PIT_D + .03 + PER * ICEH + (PER - 1) * STH
@@ -394,17 +403,24 @@ def build(k):
     flash(mud, A("dome"), A("dome") + .5) ; k.sound("impact", A("dome")); y0 = A("yakhchal")
     n_, l_ = mud.node_tree.nodes, None
     flash(mud, y0, y0 + .6); k.sound("impact", y0); k.sound("thunder", y0, -4)
-    plug = k.group([k.cyl(.78, .3, (0, 0, .15), plaster, .05), k.ball(.55, (0, 0, .25), plaster, (1, 1, .5))], (DX, 0, DH), "plug"); HO = A("hole"); vis([plug], [(t1 - .2, HO + 1.0)]); fall(plug, t1 + .05, 6)
+    plug = k.group([k.cyl(.78, .3, (0, 0, .15), plaster, .05), k.ball(.55, (0, 0, .25), plaster, (1, 1, .5))], (DX, 0, DH), "plug"); HO = A("tiny"); vis([plug], [(t1 - .2, HO + 1.0)]); fall(plug, t1 + .05, 6)
     k.key(plug, "location", HO - .1, (DX, 0, DH), "QUAD", "EASE_OUT"); k.key(plug, "location", HO + .7, (DX + 5, -2, DH + 9)); k.sound("pop", HO - .05, 6); k.sound("impact", HO, -2)
     door = k.group([k.box((2.5, 2.4, 3.0), (0, 0, 1.4), plaster, .12), k.box((2.75, 2.6, .28), (0, 0, 2.95), plaster, .06), k.box((1.15, .1, 1.75), (0, -1.2, .87), darkw, .02), k.cyl(.575, .1, (0, -1.2, 1.75), darkw, 0, 40), k.box((.5, .06, 1.6), (-.26, -1.25, .82), wood, .015), k.box((.5, .06, 1.6), (.26, -1.25, .82), wood, .015)], (DX + .4, -6.1, 0), "door"); door.children[3].rotation_euler[0] = math.pi / 2
     vis([door], cut([q for q in FRONT if q[0] != IN0], t0 + .7) + [(IN1, 1e9)]); fall(door, t0 + 1.0, 6); k.sound("thud", t0 + 1.0)
     # sunbeams
     def beam(name, r0, r1, L_, el, az, base, alpha):
         m = bpy.data.materials.new(name); m.use_nodes = True; q, w = m.node_tree.nodes, m.node_tree.links; q.remove(q["Principled BSDF"]); em, tr, mx, lw, mu = (q.new("ShaderNode" + x) for x in ("Emission", "BsdfTransparent", "MixShader", "LayerWeight", "Math")); em.inputs[0].default_value = (1, .86, .58, 1); em.inputs[1].default_value = 1.6
-        lw.inputs[0].default_value = .5; mu.operation = "MULTIPLY_ADD"; mu.inputs[1].default_value, mu.inputs[2].default_value = -alpha, alpha; w.new(lw.outputs["Facing"], mu.inputs[0]); w.new(mu.outputs[0], mx.inputs[0]); w.new(tr.outputs[0], mx.inputs[1]); w.new(em.outputs[0], mx.inputs[2]); w.new(mx.outputs[0], q["Material Output"].inputs[0])
+        lw.inputs[0].default_value = .5; inv, pw_, st, nz = (q.new("ShaderNode" + x) for x in ("Math", "Math", "MapRange", "TexNoise")); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; w.new(lw.outputs["Facing"], inv.inputs[1]); pw_.operation = "POWER"; pw_.inputs[1].default_value = 2.6; w.new(inv.outputs[0], pw_.inputs[0])
+        geo = q.new("ShaderNodeNewGeometry"); nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = .9, 3; w.new(geo.outputs["Position"], nz.inputs["Vector"]); w.new(nz.outputs["Fac"], st.inputs["Value"]); st.inputs["From Min"].default_value, st.inputs["From Max"].default_value, st.inputs["To Min"].default_value, st.inputs["To Max"].default_value = .3, .7, alpha * .45, alpha
+        mu.operation = "MULTIPLY"; w.new(pw_.outputs[0], mu.inputs[0]); w.new(st.outputs[0], mu.inputs[1]); w.new(mu.outputs[0], mx.inputs[0]); w.new(tr.outputs[0], mx.inputs[1]); w.new(em.outputs[0], mx.inputs[2]); w.new(mx.outputs[0], q["Material Output"].inputs[0])
         v = [(r_ * math.cos(a / 48 * math.tau), r_ * math.sin(a / 48 * math.tau), zz) for zz, r_ in ((0, r1), (L_, r0)) for a in range(48)]; o = k.add(name, v, [(a, (a + 1) % 48, 48 + (a + 1) % 48, 48 + a) for a in range(48)], m, True); o.location = base; o.rotation_euler = (math.radians(90 - el), 0, math.radians(az)); o.visible_shadow = o.visible_diffuse = o.visible_glossy = False; return o
-    bm = beam("beamday", 3.4, 3.0, 26, 76, -55, (DX, .2, -3.0), .17); vis([bm], [(A("shines"), HERE)]); k.key(bm, "scale", A("shines"), (.2, .2, 1), "SINE"); k.key(bm, "scale", A("right") + .1, (1, 1, 1)); k.sound("whoosh", A("shines"))
-    wet = k.cyl(3.7, .015, (DX, 0, TOP + .012), wat, 0, 64); vis([wet], [(A("shines"), HERE)]); k.key(wet, "scale", A("shines"), (.05, .05, 1), "SINE"); k.key(wet, "scale", HERE, (1, .96, 1)); k.sound("drip", A("right"))
+    bm = beam("beamday", 3.4, 3.0, 26, 76, -55, (DX, .2, -3.0), .2); vis([bm], [(A("shines"), HERE)]); k.key(bm, "scale", A("shines"), (.2, .2, 1), "SINE"); k.key(bm, "scale", A("right") + .1, (1, 1, 1)); k.sound("whoosh", A("shines"))
+    wetm = k.mats["puddle"] = bpy.data.materials.new("puddle"); wetm.use_nodes = True; q_, w_ = wetm.node_tree.nodes, wetm.node_tree.links; q_.remove(q_["Principled BSDF"])
+    tc, ln, n1, n2, ad, sb, ed, bp, tr, gl, fr, m1_, m2x, clr = (q_.new("ShaderNode" + t) for t in ("TexCoord", "VectorMath", "TexNoise", "TexNoise", "Math", "Math", "MapRange", "Bump", "BsdfTransparent", "BsdfGlossy", "Fresnel", "MixShader", "MixShader", "BsdfTransparent")); ln.operation = "LENGTH"; w_.new(tc.outputs["Object"], ln.inputs[0])
+    n1.inputs["Scale"].default_value, n1.inputs["Detail"].default_value, n2.inputs["Scale"].default_value = 1.15, 5, 4.5; w_.new(tc.outputs["Object"], n1.inputs["Vector"]); w_.new(tc.outputs["Object"], n2.inputs["Vector"]); ad.operation = "MULTIPLY_ADD"; ad.inputs[1].default_value = 4.2; w_.new(n1.outputs["Fac"], ad.inputs[0]); w_.new(ln.outputs["Value"], ad.inputs[2])
+    sb.operation = "SUBTRACT"; w_.new(ad.outputs[0], sb.inputs[1]); w_.new(sb.outputs[0], ed.inputs["Value"]); ed.inputs["From Max"].default_value = .12; tr.inputs[0].default_value = (.26, .60, .76, 1); gl.inputs["Roughness"].default_value = .04; bp.inputs["Strength"].default_value = .12; fr.inputs[0].default_value = 1.5
+    w_.new(n2.outputs["Fac"], bp.inputs["Height"]); w_.new(bp.outputs[0], gl.inputs["Normal"]); w_.new(bp.outputs[0], fr.inputs["Normal"]); w_.new(fr.outputs[0], m1_.inputs[0]); w_.new(tr.outputs[0], m1_.inputs[1]); w_.new(gl.outputs[0], m1_.inputs[2]); w_.new(ed.outputs[0], m2x.inputs[0]); w_.new(clr.outputs[0], m2x.inputs[1]); w_.new(m1_.outputs[0], m2x.inputs[2]); w_.new(m2x.outputs[0], q_["Material Output"].inputs[0])
+    wet = k.add("puddle", [((PIT_R - .1) * math.cos(q / 64 * math.tau), (PIT_R - .1) * math.sin(q / 64 * math.tau), 0) for q in range(64)], [tuple(range(64))], wetm); wet.location = (DX, 0, TOP + .02); wet.visible_shadow = False; vis([wet], [(A("shines"), HERE)]); k.key(sb.inputs[0], "default_value", A("shines"), 2.0, "SINE"); k.key(sb.inputs[0], "default_value", HERE, 5.6); k.sound("drip", A("right"))
     for q in range(5):  # the top layer drips in the sun
         d = k.ball(.05, (DX - 2 + q, -.05, TOP), wat, (1, 1, 1.5)); t = A("right") + .1 + q * .13; k.hide(d, t, t + .55); k.key(d, "location", t, (DX - 2 + q, -.06, TOP - .1), "QUAD", "EASE_IN"); k.key(d, "location", t + .5, (DX - 2 + q, -.06, TOP - 2.6))
 
@@ -421,9 +437,9 @@ def build(k):
     for q in range(9): o = blocks("spare", [cube8(-3.4 + (q % 3) * .55, -8.3 + (q // 3 % 2) * .9, (q // 6) * .3, .5, .8, .27, R.uniform(-.1, .1))], sparem, .025); vis([o], [(HERE, CUTS[1][0]), (CUTS[1][1], CUTS[2][0]), (IN1, 1e9)])
 
     # ------------------------------------------------------------ fridge
-    FX, FY = 7.6, -10.6; fr = [k.box((1.25, 1.1, 2.6), (0, 0, 1.4), white, .12), k.box((1.05, .06, 1.5), (0, -.53, .95), k.mat("inner", "#DDE7EA", .4, 0, 0, 0, .25), .02)]
+    FX, FY = 7.6, -10.6; inn = k.mat("inner", "#DDE7EA", .4, 0, 0, 0, .25); fr = [k.box((1.25, .52, 2.6), (0, .29, 1.4), white, .06), k.box((1.25, .64, .97), (0, -.23, 2.215), white, .06), k.box((1.25, .64, .14), (0, -.23, .17), white, .04)] + [k.box((.1, .64, 1.6), (s * .575, -.23, 1.0), white, .03) for s in (-1, 1)] + [k.box((1.04, .02, 1.48), (0, .02, .98), inn, 0)] + [k.box((1.04, .5, .025), (0, -.24, z), steel, .005) for z in (.70, 1.18)]
     hinge = k.group([k.box((1.2, .12, 1.55), (.6, -.06, 0), white, .05), k.tube([(1.05, -.13, -.35), (1.05, -.24, -.3), (1.05, -.24, .3), (1.05, -.13, .35)], .028, steel)], (-.6, -.55, .97), "hinge"); fz = k.group([k.box((1.2, .12, .78), (0, -.61, 2.2), white, .05), k.tube([(.45, -.68, 2.0), (.45, -.79, 2.04), (.45, -.79, 2.34), (.45, -.68, 2.38)], .028, steel), k.box((.34, .02, .09), (-.3, -.68, 2.42), steel, .01)], (0, 0, 0), "freezer")
-    ins = [blocks("fice", [cube8(-.28 + (q % 2) * .5, -.62, .25 + (q // 2) * .42, .42, .3, .3)], ice, .03) for q in range(6)]
+    ins = [blocks("fice", [cube8(-.25 + (q % 2) * .5, -.25, (.245, .715, 1.195)[q // 2], .4, .36, .3, (-.12, .08, .1, -.06, .05, .14)[q])], ice, .03) for q in range(6)]
     fridge = k.group(fr + [hinge, fz] + ins + [k.cyl(.07, .12, (x, y, .06), darkw, .01, 16) for x in (-.48, .48) for y in (-.4, .4)], (FX, FY, 0), "fridge"); fridge.rotation_euler[2] = math.radians(-10); t = A("fridge"); vis([fridge], [(t - .34, 1e9)]); fall(fridge, t, 8, .34); k.dust(t, (FX, FY - .3, .05), 1.6, n=16)
     flash(white, t + .02, t + .4); k.key(hinge, "rotation_euler", t + .3, (0, 0, 0), "SINE"); k.key(hinge, "rotation_euler", t + .85, (0, 0, -1.9)); k.sound("thud", t, 2); k.sound("impact", t); k.sound("glass", t + .5, -6)
 
@@ -458,19 +474,22 @@ def build(k):
         for q in (e, p): q.parent = J["head"]; vis([q], [(E0, A("black") + .35), (A("black") + .47, A("So", 6) + .35), (A("So", 6) + .47, E1)])
     t = IN1; stand(t, (-3.4, -13.5, 0), 25); reset(t); k.pose(J, A("Congrats") + .2, .3, armR=(-165, -22), head=(0, 0));
     for q in range(6): k.pose(J, A("Congrats") + .6 + q * .3, .28, armR=(-165, -38 if q % 2 else -8))
-    t = A("And", 6) + .2; stand(t, (FX - 1.75, FY + .2, 0), 12); reset(t); k.pose(J, A("fridge") - .25, .15, armR=(-20, -40), armL=(-20, 40), body=(-10, 0), head=(-18, 20)); k.pose(J, A("fridge") + .35, .25, armL=(-95, 34), armR=(0, -10), body=(0, 0), head=(0, 25))
+    t = A("And", 6) + .2; stand(t, (FX - 2.25, FY + .2, 0), 12); reset(t); k.pose(J, A("Iran") - .1, .22, head=(-14, -42), armR=(-20, 88)); k.pose(J, A("still"), .2, armR=(-20, 74), head=(-10, -36), body=(4, 0)); k.pose(J, A("word") - .1, .2, armR=(0, -10), head=(-26, 22), body=(0, 0)); k.pose(J, A("fridge") - .25, .15, armR=(-20, -40), armL=(-20, 40), body=(-10, 0), head=(-18, 20)); k.pose(J, A("fridge") + .35, .25, armL=(-95, 34), armR=(0, -10), body=(0, 0), head=(0, 25))
 
     # ------------------------------------------------------------ light inside the closed dome
     def area(loc, size, e, col, keys):
         d = bpy.data.lights.new("fill", "AREA"); d.size, d.color = size, col; o = bpy.data.objects.new("fill", d); k.s.collection.objects.link(o); o.location = loc
         for t, v in keys: k.key(d, "energy", t, v * e, "SINE")
         return o
-    a = area((DX, -1.0, 6.5), 4, 1, (1, .9, .76), ((0, 0), (IN0 - .02, 0), (IN0, 620), (A("it's") - .1, 560), (A("pitch") + .25, 4), (HO - .02, 4), (HO + .35, 420), (IN1 - .02, 420), (IN1, 0)))
-    rimf = area((DX - 3.2, 2.6, 2.6), 1.5, 1, (.45, .6, 1), ((0, 0), (IN0 - .02, 0), (IN0, 60), (A("pitch") + .25, 26), (HO, 26), (IN1 - .02, 60), (IN1, 0))); rimf.rotation_euler = (math.radians(40), 0, math.radians(-130))
+    a = area((DX, -1.0, 6.5), 4, 1, (1, .9, .76), ((0, 0), (IN0 - .02, 0), (IN0, 620), (A("it's") - .1, 560), (A("pitch") + .3, 9), (A("black") + .35, 9), (A("So", 6) + .2, 22), (HO - .02, 26), (HO + .35, 420), (IN1 - .02, 420), (IN1, 0)))
+    rimf = area((DX - 3.2, 2.6, 2.6), 1.5, 1, (.45, .6, 1), ((0, 0), (IN0 - .02, 0), (IN0, 60), (A("pitch") + .25, 85), (A("So", 6) + .2, 130), (HO, 130), (IN1 - .02, 60), (IN1, 0))); rimf.rotation_euler = (math.radians(40), 0, math.radians(-130))
     look(IN0 - .06, "day", "CONSTANT"); look(IN0 - .04, "noon", "CONSTANT"); el = 84.5
     k.key(sun, "rotation_euler", IN0 - .03, (math.radians(90 - el), 0, math.radians(-55)), "CONSTANT"); k.key(sun.data, "energy", IN0 - .03, 9.0, "CONSTANT")
     look(IN1 - .03, "day")
-    bh = beam("beamhole", .42, .62, DH - FL, el, -55, (HX, HY, FL), .13); vis([bh], [(HO, IN1)]); k.sound("thud", A("black"))
+    bh = beam("beamhole", .42, .62, DH - FL, el, -55, (HX, HY, FL), .17); vis([bh], [(HO, IN1)]); k.sound("thud", A("black"))
+    mote = k.mat("mote", "#FFE9C0", .6, 0, 0, 0, 2.2); rm_ = random.Random(8)
+    for q in range(46):  # dust drifting in the light
+        a_, d_, h_ = rm_.uniform(0, 6.28), .5 * math.sqrt(rm_.random()), rm_.uniform(.15, 4.2); x, y = HX + d_ * math.cos(a_), HY + d_ * math.sin(a_); o = k.ball(rm_.uniform(.005, .011), (x, y, FL + h_), mote); vis([o], [(HO + .15, IN1)]); k.key(o, "location", HO, (x, y, FL + h_), "LINEAR"); k.key(o, "location", IN1, (x + rm_.uniform(-.15, .15), y + rm_.uniform(-.1, .1), FL + h_ - rm_.uniform(.1, .35)))
 
     # ------------------------------------------------------------ camera
     W0, WW = .14, "whip"
@@ -502,4 +521,5 @@ def build(k):
         (A("for", 1) - .12, (DX - .6, -3.7, FL + 1.8), (HX, HY, FL + 1.35), 24, WW),
         (IN1, (22, -42, 17), (0, 1, 3.6), 38, "cut"),
         (A("yakhchal") - .1, (11, -35, 9), (.9, 1, 4.1), 40, "glide"),
-        (A("And", 6) - .1, (FX - .5, -20.5, 2.4), (FX - 1.0, FY, 1.75), 36, WW)])
+        (A("And", 6) - .1, (FX - 2.6, -16.4, 1.7), (FX - 2.35, FY, 1.75), 34, WW),
+        (A("word") - .2, (FX - .5, -20.5, 2.4), (FX - 1.0, FY, 1.75), 36, WW)])
