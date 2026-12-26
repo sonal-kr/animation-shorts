@@ -61,12 +61,14 @@ def mix(v, cfg, dur, out):
     fs = v / "mix-filter.txt"; fs.write_text(";\n".join(flt), encoding="utf-8"); rel = lambda x: Path(x).resolve().relative_to(ROOT).as_posix(); ins = [rel(x) if i and ins[i - 1] == "-i" else x for i, x in enumerate(ins)]
     subprocess.run([ffmpeg(), "-v", "error", "-y", *ins, "-filter_complex_script", rel(fs), "-map", "[out]", "-c:a", "pcm_s16le", rel(out)], check=True, cwd=ROOT); fs.unlink(); print("mixed", used, "effects")
 def main():
-    a = argparse.ArgumentParser(); a.add_argument("video"); a.add_argument("--clip"); a.add_argument("--frames"); a.add_argument("--audio-only", action="store_true"); a.add_argument("--out"); a.add_argument("--fps", type=int, default=30); a = a.parse_args(); global FPS; FPS = a.fps
+    a = argparse.ArgumentParser(); a.add_argument("video"); a.add_argument("--clip"); a.add_argument("--frames"); a.add_argument("--audio-only", action="store_true"); a.add_argument("--out"); a.add_argument("--fps", type=int, default=30); a.add_argument("--swap", help="folder with NNNNN.png frames (counted from 1) that replace those in the clip"); a = a.parse_args(); global FPS; FPS = a.fps
     v = Path(a.video); words = json.loads((v / "words.json").read_text(encoding="utf-8")); s = v / "sound.json"; cfg = json.loads(s.read_text()) if s.exists() else {}
     dur = round(words[-1]["e"] + .6, 2); n = round(dur * FPS); wav = v / "mix.wav"; mix(v, cfg, dur, wav)
     if a.audio_only: return
     lst, top = captions(words, cfg.get("caption_y", 1395), n, v / "captions"); ff = ffmpeg(); full = shutil.which("ffmpeg")
     enc = ["-c:v", "libx264", "-crf", "16", "-preset", "slow"] if full else ["-c:v", "h264_mf", "-b:v", "14M"]; pic = ["-i", a.clip] if a.clip else ["-framerate", str(FPS), "-start_number", "1", "-i", str(Path(a.frames) / "%05d.png")]
-    out = Path(a.out or v / f"{v.name}.mp4")
-    subprocess.run([ff, "-v", "error", "-y", *pic, "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(wav), "-filter_complex", f"[0:v]scale=1080:1920:flags=lanczos,fps={FPS}[p];[1:v]fps={FPS},format=rgba[c];[p][c]overlay=0:{top}:eof_action=pass,format=yuv420p[o]", "-map", "[o]", "-map", "2:a", *enc, "-c:a", "aac", "-b:a", "256k", "-t", str(dur), "-movflags", "+faststart", str(out)], check=True); print("wrote", out)
+    out = Path(a.out or v / f"{v.name}.mp4"); swap = {int(p.stem): p for p in sorted(Path(a.swap).rglob("*.png"))} if a.swap else {}; sw, last = "", "p"
+    for i, (f, p) in enumerate(swap.items()): sw += f";[{3 + i}:v]format=yuv420p[w{i}];[{last}][w{i}]overlay=eof_action=repeat:format=yuv420:enable='eq(n,{f - 1})'[q{i}]"; last = f"q{i}"
+    if swap: print("swapped frames", *swap)
+    subprocess.run([ff, "-v", "error", "-y", *pic, "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(wav), *[x for p in swap.values() for x in ("-i", str(p))], "-filter_complex", f"[0:v]scale=1080:1920:flags=lanczos,fps={FPS}[p]{sw};[1:v]fps={FPS},format=rgba[c];[{last}][c]overlay=0:{top}:eof_action=pass,format=yuv420p[o]", "-map", "[o]", "-map", "2:a", *enc, "-c:a", "aac", "-b:a", "256k", "-t", str(dur), "-movflags", "+faststart", str(out)], check=True); print("wrote", out)
 if __name__ == "__main__": main()
