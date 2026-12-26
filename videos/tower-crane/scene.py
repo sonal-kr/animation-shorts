@@ -117,7 +117,7 @@ def build(k):
     def away(o, t, off, turn, back, time=.75):
         """Is picked off, tumbles out of the picture, and is back in place after `back`."""
         p, r = tuple(o.location), tuple(o.rotation_euler)
-        k.key(o, "location", 0, p, "CONSTANT"); k.key(o, "rotation_euler", 0, r, "CONSTANT")
+        if not o.animation_data: k.key(o, "location", 0, p, "CONSTANT"); k.key(o, "rotation_euler", 0, r, "CONSTANT")
         k.key(o, "location", t, p, "QUAD", "EASE_IN"); k.key(o, "rotation_euler", t, r, "QUAD", "EASE_IN")
         k.key(o, "location", t + time, tuple(a + b for a, b in zip(p, off)), "CONSTANT"); k.key(o, "rotation_euler", t + time, tuple(a + math.radians(b) for a, b in zip(r, turn)), "CONSTANT")
         k.key(o, "location", back, p, "CONSTANT"); k.key(o, "rotation_euler", back, r, "CONSTANT")
@@ -151,7 +151,7 @@ def build(k):
     blue, orange, green = k.mat("frame", "#2468B4", .4, 0, 0, .3), k.mat("orange", "#F07A14", .4, 0, 0, .3), k.mat("green", "#2E8B57", .45)
     glass = k.mat("cabglass", "#4D6B78", .05, .2, 0, .8); rope = k.mat("rope", "#1E1F21", .6, .4); conc = k.tex("brushed_concrete", 3.0, tint=(1.5, 1.5, 1.48), bump=.5, spec=.25, sat=.6)
     ballast, slabm = conc.copy(), k.tex("brushed_concrete", 4.0, tint=(1.7, 1.7, 1.66), bump=.5, spec=.3, sat=.5).copy()
-    gravel = patchy(k.tex("gravel_ground_01", 3.4, tint=(1.12, .98, .82), bump=1.1, spec=.12, sat=.9).copy(), .13, .62, 1.12); grassm = patchy(k.tex("leafy_grass", 5.0, tint=(.95, 1.4, .6), bump=.9, spec=.1, sat=1.1).copy(), .03, .7, 1.15); asphalt = k.tex("asphalt_02", 4.0, tint=(1.5, 1.5, 1.5), spec=.2)
+    gravel = patchy(k.tex("gravel_ground_01", 3.4, tint=(1.12, .98, .82), bump=1.1, spec=.12, sat=.9).copy(), .13, .62, 1.12); grassm = patchy(k.tex("leafy_grass", 5.0, tint=(.72, 1.32, .5), bump=.9, spec=.1, sat=1.1).copy(), .03, .7, 1.15); asphalt = k.tex("asphalt_02", 4.0, tint=(1.5, 1.5, 1.5), spec=.2)
     wood = k.tex("wood_planks", 1.6, tint=(1.7, 1.35, 1.0)); boardm, ink = k.mat("board", "#F4F1E6", .6), k.mat("ink", "#23211F", .6)
     rulea, ruleb = k.mat("rulea", "#F2C41C", .45), k.mat("ruleb", "#F1EBDC", .5)
     brickm = island(k.mat("bricks", "#B4522F", .8, 0, 0, 0, 0, .35, 30), .72, 1.25); gold = k.mat("gold", "#E8AE2C", .22, 1); lampm = k.mat("lamp", "#FFE9BF", .4, 0, 0, 0, 2.0)
@@ -229,7 +229,7 @@ def build(k):
 
     # ------------------------------------------------------------ the city
     wing, frame_ = k.mat("cityglass", "#3B4C58", .08, .3, 0, .6), k.mat("cityframe", "#E4E2DB", .6); shop = k.mat("shop", "#FFE3B0", .4, 0, 0, 0, .5)
-    walls = [k.tex("factory_brick", 3.0, tint=c, spec=.15) for c in ((1.7, 1.45, 1.3), (1.35, 1.1, 1.0), (2.1, 1.95, 1.75))] + [k.tex("brushed_concrete", 5, tint=c, spec=.2) for c in ((1.9, 1.88, 1.8), (1.7, 1.6, 1.4), (1.35, 1.45, 1.55))]
+    walls = [k.tex("factory_brick", 3.0, tint=c, spec=.15) for c in ((1.7, 1.45, 1.3), (1.35, 1.1, 1.0))] + [k.tex("brushed_concrete", 5, tint=c, spec=.2) for c in ((2.6, 2.4, 2.0), (1.5, 1.85, 2.2), (2.5, 1.6, 1.15), (2.7, 2.65, 2.5))]
     def city(seed):
         r = random.Random(seed); w, d, fl = r.choice((14, 18, 22)), r.choice((12, 14, 16)), r.choice((4, 5, 6, 7, 9, 12)) if seed < 9 else r.choice((15, 18, 22)); h = fl * 3.2 + .8; o = [((0, 0, h / 2), (w, d, h), 0), ((0, 0, h + .15), (w + .5, d + .5, .5), 2)]
         step = r.choice((2.0, 2.4, 3.0)); ww = step * r.uniform(.5, .72); wh = r.uniform(1.5, 2.1)
@@ -292,7 +292,7 @@ def build(k):
            beams("cabf", [((x, y, 1.5), (x, y, 2.85), .07) for x in (.25, 1.8) for y in (-2.53, -1.37)], white), k.box((.5, .06, .3), (.7, -2.6, 1.25), redtop, .02)]
     top += cab
     # brake lever on the platform
-    lever = empty("lever", (.55, 2.5, .86)); leverm = k.mat("lever", "#D8D8D2", .3, .6); par([k.cyl(.035, 1.15, (0, 0, .6), leverm), k.ball(.1, (0, 0, 1.2), k.mat("knob", "#C9261B", .25, 0, 0, .8))], lever)
+    lever = empty("lever", (.55, 2.5, .86)); leverm = k.mat("lever", "#D8D8D2", .3, .6); par([k.cyl(.035, 1.4, (0, 0, .7), leverm), k.ball(.1, (0, 0, 1.42), k.mat("knob", "#C9261B", .25, 0, 0, .8))], lever)
     bb = k.box((.75, .42, .62), (.55, 2.6, 1.16), dark, .04); bt = k.text("BRAKE", .2, (.55, 2.818, 1.18), rulea); bt.rotation_euler = (math.pi / 2, 0, math.pi); top += [lever, bb, bt]
     par(top, slew)
     # long arm
@@ -307,18 +307,20 @@ def build(k):
     jp = [beams("jib", s, redj, .012), beams("ties", [((0, 0, PEAK), (9.6, 0, 3.05), .075), ((0, 0, PEAK), (19.4, 0, 3.05), .075)], steel), boxes("walk", [((13.3, 0, 1.68), (23.6, .4, .04))], grey), k.box((.12, 1.7, .5), (X1 + .05, 0, 1.75), rulea, .02), k.ball(.13, (X1, 0, 2.15), lampm)]
     par(jp, jib)
     trolley = empty("trolley", (18, 0, JZ), jib)
-    par([k.box((1.2, 1.7, .14), (0, 0, .1), dark, .02), *[k.cyl(.13, .1, (x, y, .24), steel, .01, 20) for x in (-.42, .42) for y in (-.8, .8)]], trolley)
-    for o in trolley.children[1:]: o.rotation_euler[0] = math.pi / 2
+    whl = [k.cyl(.13, .1, (x, y, .24), steel, .01, 20) for x in (-.42, .42) for y in (-.8, .8)]; par([k.box((1.2, 1.7, .14), (0, 0, .1), dark, .02), *whl], trolley)
+    for o in whl: o.rotation_euler[0] = math.pi / 2
     hang = empty("hang", (0, 0, 0), trolley); ropes = empty("ropes", (0, 0, 0), hang); par([k.cyl(.028, 1, (x, y, -.5), rope, 0, 8) for x in (-.2, .2) for y in (-.12, .12)], ropes)
     hook = empty("hook", (0, 0, -5), hang); hy = k.mat("hooky", "#F2B705", .35, 0, 0, .4)
-    par([k.box((.62, .34, .5), (0, 0, .82), hy, .05), k.cyl(.24, .4, (0, 0, .95), steel, .02), k.cyl(.07, .3, (0, 0, .5), steel), k.tube([(0, 0, .42), (0, 0, .3), (.13, 0, .2), (.12, 0, .04), (0, 0, 0), (-.13, 0, .06), (-.15, 0, .16)], .05, steel)], hook); hook.children[1].rotation_euler[0] = math.pi / 2
+    pul = k.cyl(.24, .4, (0, 0, .95), steel, .02); pul.rotation_euler[0] = math.pi / 2
+    par([k.box((.62, .34, .5), (0, 0, .82), hy, .05), pul, k.cyl(.07, .3, (0, 0, .5), steel), k.tube([(0, 0, .42), (0, 0, .3), (.13, 0, .2), (.12, 0, .04), (0, 0, 0), (-.13, 0, .06), (-.15, 0, .16)], .05, steel)], hook)
     # short arm with winch, and the four blocks
     cj = empty("counterjib", (0, 0, 0), slew); s = []
     for y in (-.8, .8): s += [((-1.3, y, 1.62), (-8.4, y, 1.62), .2, .3)]
     s += [((-1.3 - i * 1.18, -.8, 1.6), (-1.3 - i * 1.18, .8, 1.6), .1) for i in range(7)]
+    winch = k.cyl(.36, 1.0, (-3.4, 0, 2.25), rope); winch.rotation_euler[0] = math.pi / 2
     par([beams("cj", s, redc, .012), boxes("cjdeck", [((-2.9, 0, 1.79), (3.2, 1.5, .05))], grey), beams("cjties", [((0, 0, PEAK), (-7.9, y, 1.75), .075) for y in (-.7, .7)], steel),
          beams("cjrail", [((-1.4 - i * .75, y, 1.8), (-1.4 - i * .75, y, 2.75), .045) for i in range(5) for y in (-.85, .85)] + [((-1.4, y, z), (-4.4, y, z), .04) for y in (-.85, .85) for z in (2.3, 2.75)], rulea),
-         k.cyl(.36, 1.0, (-3.4, 0, 2.25), rope), k.box((.7, .5, .8), (-2.3, .3, 2.2), white, .03), k.box((.16, 1.3, .7), (-3.4, 0, 2.05), dark, .03)], cj); cj.children[4].rotation_euler[0] = math.pi / 2
+         winch, k.box((.7, .5, .8), (-2.3, .3, 2.2), white, .03), k.box((.16, 1.3, .7), (-3.4, 0, 2.05), dark, .03)], cj)
     blocks = []
     for i in range(4):
         b = empty(f"block{i}", (-5.05 - i * .84, 0, 1.55), slew); par([k.box((.78, 1.34, 2.7), (0, 0, -.35), ballast, .05), k.box((.62, 1.9, .16), (0, 0, .86), dark, .02)], b)
@@ -396,9 +398,9 @@ def build(k):
 
     # when each part exists
     ON, OFF = (0, SLAB0), (LAND - .45, SHAFT0)
-    jib_t = A("arm") - .02
-    vis([jib], [(A("just") - .1, SLAB0), (LAND - .45, SHAFT0), (HERO, 1e9)]); fly(jib, jib_t, (9, 0, 9), 1.0, (0, -16, 0)); k.sound("metal", jib_t, 2); k.sound("impact", jib_t, -5); k.sound("whoosh", .35, -3)
-    vis([cj], [(A("short") - .1, SLAB0), (LAND - .45, SHAFT0), (HERO, 1e9)]); fly(cj, A("arm", 2), (-7, 0, 6), .4, (0, 14, 0)); k.sound("metal", A("arm", 2), 1); k.sound("impact", A("arm", 2), -7)
+    jib_t = A("arm") + .02
+    vis([jib], [(0, SLAB0), (LAND - .45, SHAFT0), (HERO, 1e9)]); fly(jib, jib_t, (2.5, 0, 9), 1.55, (0, -9, 0)); k.sound("metal", jib_t, 2); k.sound("impact", jib_t, -5); k.sound("whoosh", .35, -3)
+    vis([cj], [(A("arm", 2) - .4, SLAB0), (LAND - .45, SHAFT0), (HERO, 1e9)]); fly(cj, A("arm", 2), (-7, 0, 6), .4, (0, 14, 0)); k.sound("metal", A("arm", 2), 1); k.sound("impact", A("arm", 2), -7)
     BT = (A("sixteen"), A("tons"), A("concrete"), A("concrete") + .5)
     for b, t in zip(blocks, BT): vis([b], [(t - .3, SLAB0), (LAND - .45, SHAFT0), (HERO, 1e9)]); fall(b, t, 6); k.sound("thud", t, 1); k.sound("rock", t, -7)
     flash(ballast, A("counterweight"), A("counterweight") + .7)
@@ -422,12 +424,12 @@ def build(k):
     def pallet(name):
         p = [boxes("pal", [((0, y, .18), (1.95, .2, .05)) for y in (-.7, -.35, 0, .35, .7)] + [((x, 0, .09), (.14, 1.6, .12)) for x in (-.85, 0, .85)], wood, .01), boxes("bricks", stack(), brickm, .012)]
         sl = empty("sling"); par([beams("slings", [((x, y, 0), (x * .96, y * .96, 1.75), .035) for x in (-.98, .98) for y in (-.8, .8)] + [((x * .96, y * .96, 1.75), (0, 0, PH), .035) for x in (-.98, .98) for y in (-.8, .8)], rulea), k.ball(.09, (0, 0, PH), steel)], sl)
-        return k.group([*p, sl], (0, 0, 0), name), sl
-    P1, _ = pallet("pallet1"); p18 = D * 18; P1.rotation_euler[2] = math.radians(20)
-    def p1z(t): return max(0, hookz(t) - PH) if t < TIPF else max(0, (height(t) + JZ) * math.cos(tip(t)) - 16.55 * math.sin(tip(t)) - (Lg - 2.9) - PH)
+        return k.group([*p, sl], (0, 0, 0), name), sl, p[0], p[1]
+    P1, sl1, pw1, pb1 = pallet("pallet1"); p18 = D * 18; P1.rotation_euler[2] = math.radians(20)
+    def p1z(t): return 0 if t < A("first") - .02 or t > ENDF else max(0, hookz(t) - PH) if t < TIPF else max(0, (height(t) + JZ) * math.cos(tip(t)) - 16.55 * math.sin(tip(t)) - (Lg - 2.9) - PH)
     HIT = next(t for t in (TIPF + i / 60 for i in range(200)) if p1z(t) <= 0)
     bake(P1, "location", lambda t: (p18.x, p18.y, p1z(t)))
-    loose = P1.children[1]; vis([P1.children[0]], [(0, SLAB0)]); vis([loose], [(0, HIT)]); vis([P1.children[2]], [(0, HIT)])
+    vis([pw1], [(0, SLAB0)]); vis([pb1, sl1], [(0, HIT)])
     bm = k.box((.45, .21, .185), (0, 0, -99), brickm, .012)
     ang = math.radians(20)
     for i, (c, _) in enumerate(stack()):
@@ -438,7 +440,7 @@ def build(k):
         vis([o], [(HIT, SLAB0)]); k.key(o, "location", T, (p18.x + x, p18.y + y, c[2]), "LINEAR"); k.key(o, "rotation_euler", T, (0, 0, ang), "LINEAR")
         m = Vector((p18.x + x, p18.y + y, c[2])).lerp(q, .5); k.key(o, "location", (T + T2) / 2, (m.x, m.y, c[2] * .75 + .3), "LINEAR"); k.key(o, "location", T2, tuple(q)); k.key(o, "rotation_euler", T2, end)
     k.dust(HIT, (p18.x, p18.y, .3), 1.8, color="#B98A72"); k.sound("rock", HIT, 1); k.sound("thud", HIT)
-    P2, sl2 = pallet("pallet2"); p14 = D * 14; P2.location = (p14.x, p14.y, 0); P2.rotation_euler[2] = math.radians(20); vis([P2], [(A("hang") - .1, SLAB0)])
+    P2, sl2, _, _ = pallet("pallet2"); p14 = D * 14; P2.location = (p14.x, p14.y, 0); P2.rotation_euler[2] = math.radians(20); vis([P2], [(A("hang") - .1, SLAB0)])
     t = A("unhook") + .12; k.key(sl2, "scale", t, (1, 1, 1), "QUAD", "EASE_IN"); k.key(sl2, "scale", t + .22, (1.03, 1.03, .56)); k.sound("metal", t, 0); k.sound("whoosh", t + .1, -5)
 
     # ------------------------------------------------------------ portable toilet: it was in the wrong place
@@ -504,7 +506,7 @@ def build(k):
             p = Vector((R.uniform(-40, 30), R.uniform(-34, 10), R.uniform(1, 30))); s_ = R.uniform(.1, .22); a = Vector((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1))).normalized(); b = a.cross(Vector((0, .3, 1))).normalized(); i0 = len(v); v += [tuple(p - a * s_), tuple(p - b * s_ * .5), tuple(p + a * s_), tuple(p + b * s_ * .5)]; f.append((i0, i0 + 1, i0 + 2, i0 + 3))
         o = k.add("debris", v, f, leafs[c]); vis([o], [(T0 + .5, S1)]); k.key(o, "location", T0 + .5, (-34 - c * 9, 0, 0), "LINEAR"); k.key(o, "location", S1, (70 - c * 9, 6, 4), "LINEAR")
     k.sound("whoosh", A("wind"), 1); k.sound("whoosh", A("shoves"), 0); k.sound("metal", A("arm", 3), -3); k.sound("whoosh", A("swings"), 1)
-    t0, t1 = A("release") + .05, A("brake") + .05; k.key(lever, "rotation_euler", t0, (0, math.radians(12), 0), "SINE"); k.key(lever, "rotation_euler", t1, (0, math.radians(-22), 0)); k.sound("metal", t1 - .1, 3); flash(leverm, A("brake"), A("brake") + .4)
+    t0, t1 = A("release") + .05, A("brake") + .05; k.key(lever, "rotation_euler", t0, (0, math.radians(12), 0), "SINE"); k.key(lever, "rotation_euler", t1, (0, math.radians(-13), 0)); k.sound("metal", t1 - .1, 3); flash(leverm, A("brake"), A("brake") + .4)
     lever.rotation_euler = (0, math.radians(12), 0)
     # golden rooster on the peak
     out = [(-1.0, .55), (-1.15, 1.1), (-.95, 1.5), (-.7, 1.55), (-.75, 1.15), (-.55, .95), (-.2, .9), (.15, 1.05), (.3, 1.45), (.32, 1.75), (.42, 1.95), (.5, 1.82), (.58, 1.98), (.66, 1.82), (.76, 1.9), (.78, 1.66), (1.0, 1.55), (.78, 1.46), (.8, 1.25), (.68, 1.2), (.66, .85), (.45, .5), (.1, .32), (.12, .1), (-.12, .1), (-.14, .32), (-.55, .38)]
@@ -674,16 +676,17 @@ def build(k):
         if office: o += [k.box((1.5, .1, 1.0), (x, -1.26, 1.6), glass, .02) for x in (-1.7, .2)] + [k.box((1.64, .08, 1.14), (x, -1.24, 1.6), white, .02) for x in (-1.7, .2)] + [k.box((.9, .1, 2.0), (2.1, -1.26, 1.1), white, .02)]
         g = k.group(o, loc, "container"); g.rotation_euler[2] = math.radians(rot); return g
     container(cm[1], (-24, 24, 0), 0, True); container(cm[0], (-24, 24, 2.7), 0, True); container(cm[2], (-31, 14, 0), 88, False); container(cm[0], (25.5, 26, 0), 80, False); _ = cont
-    for i, (x, y, r, z) in enumerate(((-15, 18, 8, 0), (-15.3, 21, 5, 0), (-15, 24, 4, 0))): e = inst(sec, (x + 3, y, .95), 0); e.rotation_euler = (0, -math.pi / 2, math.radians(r))
+    stock = section(red.copy(), "stock")
+    for i, (x, y, r, z) in enumerate(((-15, 18, 8, 0), (-15.3, 21, 5, 0), (-15, 24, 4, 0))): e = inst(stock, (x + 3, y, .95), 0); e.rotation_euler = (0, -math.pi / 2, math.radians(r))
     def pile(x, y, items, m, r=0): o = boxes("pile", items, m, .01); o.location = (x, y, 0); o.rotation_euler[2] = math.radians(r); return o
     pile(-22, 4, [((0, (i % 5) * .32, .12 + i // 5 * .14), (5.5, .28, .12)) for i in range(25)], wood, 8); pile(-26, -8, [((0, (i % 5) * .32, .12 + i // 5 * .14), (4.5, .28, .12)) for i in range(20)], wood, -20)
     pipes = [k.cyl(.35, 5, (0, i * .74 + (.37 if q else 0), .35 + q * .64), rawm, .02) for q in range(2) for i in range(4 - q)]
     for o in pipes: o.rotation_euler[1] = math.pi / 2
     k.group(pipes, (-30, -22, 0), "pipes").rotation_euler[2] = .3
-    for i, (x, y, r) in enumerate(((-27, -18, 20), (-24, 9, 0), (22, -14, 30), (24, -20, 70), (-32, 0, 10))): c = pallet("spare")[0]; c.location = (x, y, 0); c.rotation_euler[2] = math.radians(r); [setattr(q, "hide_render", True) for q in (c.children[2], *c.children[2].children)]
+    for i, (x, y, r) in enumerate(((-27, -18, 20), (-24, 9, 0), (22, -14, 30), (24, -20, 70), (-32, 0, 10))): c, cs_, _, _ = pallet("spare"); c.location = (x, y, 0); c.rotation_euler[2] = math.radians(r); [setattr(q, "hide_render", True) for q in cs_.children]
     for i, (x, y, r) in enumerate(((-33, -46, 0), (-29.5, -46, 2), (24, -44, 60), (26, -40, 65), (27, -36, 78), (-34, -30, 90), (-34, -26, 88))): k.model("concrete_road_barrier", (x, y, 0), r, 1.2)
     for i in range(9): k.model("cement_bag", (20 + (i % 3) * .75, -9 + (i // 3) * .5, .1 + (i % 2) * .16), 90 + R.uniform(-9, 9), 1.3)
-    k.model("portable_generator", (-13.5, -36.5, 0), 30, 1.4); k.model("metal_toolbox", (-8.9, -39.0, 0), -20, 1.6); k.model("flood_lights", (-27, 17, 0), 200, 1.6); k.model("flood_lights", (27, 4, 0), 100, 1.6); k.model("wooden_ladder", (-20.6, 22.2, 0), 0, 1.3)
+    k.model("portable_generator", (-13.5, -36.5, 0), 30, 1.4); k.model("metal_toolbox", (-9.7, -38.6, 0), -20, 1.5); k.model("flood_lights", (-27, 17, 0), 200, 1.6); k.model("flood_lights", (27, 4, 0), 100, 1.6); k.model("wooden_ladder", (-20.6, 22.2, 0), 0, 1.3)
     for x in range(-90, 91, 30): k.model("street_lamp_01", (x, 42.6, 0), 0, 1.3); k.model("street_lamp_01", (x + 11, -56.5, 0), 180, 1.3)
     cone = [k.cyl(.02, .02, (0, 0, .3), orange)]; v = [(r * math.cos(q / 20 * math.tau), r * math.sin(q / 20 * math.tau), z) for z, r in ((.03, .19), (.25, .13), (.42, .09), (.7, .03)) for q in range(20)]; co_ = k.add("cone", v, [(i * 20 + q, i * 20 + (q + 1) % 20, (i + 1) * 20 + (q + 1) % 20, (i + 1) * 20 + q) for i in range(3) for q in range(20)] + [tuple(range(60, 80))], orange, True); co_.data.materials.append(white)
     for p in co_.data.polygons:
@@ -708,12 +711,15 @@ def build(k):
     k.lawn((-14, 10), (-92, -69), 170, .13, seed=3)
 
     # ------------------------------------------------------------ builder
+    done_ = {q.name for q in (flat, front)}
+    for o in list(k.s.collection.objects):
+        if o.parent is None and o.type in ("EMPTY",) and -52 < o.location.y < -5.05 and GX[0] - 1 < o.location.x < GX[1] + 1 and abs(o.location.z) < 1 and o.name not in done_ and not (o.animation_data and o.animation_data.action): vis([o], OUTSIDE)
     J = k.builder((0, 0, 0), 0, 1.0); rt = J["root"]
     def stand(t, loc, rot): k.key(rt, "location", t, loc, "CONSTANT"); k.key(rt, "rotation_euler", t, (0, 0, math.radians(rot)), "CONSTANT")
     zero = dict(armR=(0, -9), armL=(0, 9), elbowR=0, elbowL=0, head=(0, 0), body=(0, 0))
     def reset(t): k.pose(J, t, .02, **zero)
     HEADS = dict(armR=(-150, -36), elbowR=-105, armL=(-150, 36), elbowL=-105, body=(0, 0)); UP = dict(armR=(-165, -20), armL=(-165, 20), elbowR=0, elbowL=0)
-    stand(0, (-11.6, -39.6, 0), 150); k.pose(J, None, armR=(-120, -8), elbowR=-15, armL=(0, 9), head=(-22, 0))
+    stand(0, (-10.75, -39.4, 0), 150); k.pose(J, None, armR=(-120, -8), elbowR=-15, armL=(0, 9), head=(-22, 0))
     t = A("you'd"); k.key(rt, "rotation_euler", t, (0, 0, math.radians(150)), "SINE"); k.key(rt, "rotation_euler", t + .4, (0, 0, math.radians(18)), "CONSTANT"); k.pose(J, t, .35, armR=(0, -10), elbowR=0, head=(0, 0)); k.pose(J, A("have"), .25, **UP, head=(-10, 0))
     q0 = p18 + Vector((-3.2, -2.4, 0)); t = A("But") + .15; stand(t, tuple(q0), 60); reset(t); k.pose(J, A("pallet"), .3, armR=(-150, -12), head=(-18, 0))
     t = A("pulls") - .05; stand(t, (-15, -33, 0), 40); reset(t); k.pose(J, A("whole"), .2, **HEADS, head=(-10, 20))
@@ -724,7 +730,7 @@ def build(k):
     t = A("bolt", 2) - .1; stand(t, (-3.0, -2.3, .08), 50); reset(t); k.pose(J, A("crane", 2) - .2, .2, **HEADS, head=(-16, 0)); k.pose(J, A("down"), .2, **UP, head=(-8, 0))
     t = SLAB1; stand(t, (-14.0, -36, 0), 42); reset(t); k.pose(J, A("storm"), .3, armR=(-150, -10), elbowR=-80, body=(12, 0), head=(4, 0)); k.pose(J, A("shoves"), .25, armR=(-120, -40), armL=(-120, 40), elbowR=-20, elbowL=-20, body=(-14, 0), head=(-14, 0))
     def onpl(x, y): a = math.radians(TH0); o, _ = bend(A("release"), height(A("release"))); return (o.x * .8 + x * math.cos(a) - y * math.sin(a), o.y * .8 + x * math.sin(a) + y * math.cos(a), ZB + 18 + .86)
-    t = A("So", 3) - .06; stand(t, onpl(-.07, 2.5), -55); reset(t); k.pose(J, t + .02, .05, armR=(-84, 14), armL=(-84, -14), elbowR=-4, elbowL=-4, body=(22, 0), head=(-8, 0)); k.pose(J, t0, t1 - t0, body=(-14, 0), armR=(-66, 14), armL=(-66, -14), elbowR=-10, elbowL=-10, head=(6, 0))
+    t = A("So", 3) - .06; stand(t, onpl(-.07, 2.5), -55); reset(t); k.pose(J, t + .02, .05, armR=(-84, 14), armL=(-84, -14), elbowR=-4, elbowL=-4, body=(22, 0), head=(-8, 0)); k.pose(J, t0, t1 - t0, body=(-13, 0), armR=(-63, 14), armL=(-63, -14), elbowR=-6, elbowL=-6, head=(6, 0))
     t = A("it", 3) + .08; stand(t, (-9, -20, 0), 20); reset(t)
     t = A("Only") - .05; stand(t, (-14, -30, 0), 150); reset(t); k.pose(J, A("taller"), .25, armR=(-140, -10), elbowR=-95, head=(-26, 0))
     t = A("Here's") + .05; stand(t, (-7.5, -8, 0), 120); reset(t); k.pose(J, A("hoists"), .3, armR=(-160, -12), head=(-24, 0))
@@ -749,10 +755,10 @@ def build(k):
     # ------------------------------------------------------------ camera
     W_ = "whip"; Z3 = ZB + 18
     k.shots([
-        (0, (-9.4, -46.6, 2.2), (-7.0, 0, 13.0), 30),
+        (0, (-9.4, -46.6, 2.2), (-8.4, 0, 12.0), 29),
         (A("But") + .02, (-22.8, -27.5, 2.0), (-15.6, -10.6, 3.6), 32, W_),
         (A("bricks") + .16, (-13, -66, 11), (-12.0, -4, 10.0), 30, W_),
-        (A("So") - .05, (15, -31, 19), (1.0, 0, 20.5), 32, W_),
+        (A("So") - .05, (14, -27, 19.5), (2.6, 1, 20.0), 32, W_),
         (A("and", 1) - .02, (10.5, -13.5, 21.5), (4.2, 2.6, 19.0), 32, W_),
         (A("But", 2) - .12, (-14.2, -19.5, 2.1), (-12.0, -8.4, 2.1), 34, W_),
         (A("and", 2) - .1, (8, -58, 8), (9, 4, 12.5), 33, W_),
@@ -761,7 +767,7 @@ def build(k):
         (SLAB1, (-11.5, -44.5, 2.4), (-6.5, 0, 14), 29, "cut"),
         (A("shoves") - .15, (-20, -30, 13), (-6.5, -2, 17.5), 30, W_),
         (A("So", 3) - .08, (4.1, -8.0, 20.9), (1.0, -1.9, 19.95), 40, W_),
-        (A("and", 6) - .02, (-22, -44, 38), (1, 0, 20.5), 32, W_),
+        (A("and", 6) - .02, (-20, -52, 42), (4, 0, 20.0), 28, W_),
         (A("That's", 2) - .02, (-6, -14.5, 28.5), (0, 0, 27.0), 34, W_),
         (A("Only") - .12, (-16, -74, 14), (5, 4, 18), 32, W_),
         (A("than") - .05, (-10, -31, 2.0), (3, 2, 19), 26, W_),
@@ -771,9 +777,9 @@ def build(k):
         (A("Then", 3) - .08, (-19, -38, 13), (-6, 0, 16.5), 31, W_),
         (A("piece") - .12, (-8.4, -17.5, 24.6), (-.5, 0, 21.0), 30, W_),
         (A("But", 4) - .06, (-44, -120, 26), (4, 2, 43), 33, W_),
-        (A("So", 4) - .06, (-3.2, -21, 62), (2.4, 1.0, ZB + 6 * 9.5), 33, W_),
+        (A("So", 4) - .06, (1.2, -18, 61), (2.5, 1.0, ZB + 6 * 9.5), 33, W_),
         (A("Only", 2) - .08, (-52, -92, 40), (8, 6, 40), 32, W_),
-        (A("and", 8) - .1, (13.5, -12.5, 80.5), (5.0, 4, 77.0), 28, W_),
+        (A("and", 8) - .1, (12.5, -14, 80.5), (3.8, 3.4, 77.5), 28, W_),
         (A("lifts", 2) - .12, (26, -20, 86), (8.6, 7.5, 78.5), 28, W_),
         (A("which") + .1, (30, -30, 88), (4.5, 3, 80.5), 28, W_),
         (A("Then", 4) - .1, (-.5, -8.5, 77.2), (9.4, 8, 74.6), 30, W_),
