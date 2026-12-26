@@ -334,7 +334,7 @@ def build(k):
             t_ = k.text("4 T", .36, (0, sy * .676, -.95), ink); t_.rotation_euler = (math.pi / 2, 0, math.pi if sy > 0 else 0); t_.parent = b
         blocks.append(b)
     # mast sections
-    holders = [empty(f"sec{i}", (0, 0, ZB + SEC * i), root) for i in range(N_TALL + 1)]; secs = [inst(sec, parent=h) for h in holders]
+    holders = [empty(f"sec{i}", (0, 0, ZB + SEC * i), root) for i in range(N_TALL + 2)]; secs = [inst(sec, parent=h) for h in holders]
     base = k.group([beams("basecross", [((-1.5, y, .13), (1.5, y, .13), .26) for y in (-.94, .94)] + [((x, -1.5, .13), (x, 1.5, .13), .26) for x in (-.94, .94)], grey, .02)], (0, 0, 0), "base"); base.parent = root
 
     # ------------------------------------------------------------ crane motion
@@ -362,7 +362,7 @@ def build(k):
         if t < GROW0: return 3 + ease((t - PUSH0) / (PUSH1 - PUSH0))
         if t < GROW1: return 4 + (N_TALL - 4) * (t - GROW0) / (GROW1 - GROW0)
         if t < A("mostly") + .1: return N_TALL
-        return N_TALL + ease((t - A("mostly") - .1) / .75)
+        return N_TALL + 2 * ease((t - A("mostly") - .05) / 1.25)
     def sway(t):
         """Sideways movement of the mast top (metres, x and y)."""
         c = track((A("wind") - .3, 0), (A("shoves") + .25, .85), (A("arm", 3), .55), (A("sideways") + .1, 1.05), (A("release"), .7), (A("brake") + .1, .75), (A("swings") + .1, .1), (A("wind", 2), 0))(t) + (.07 * math.sin(t * 17) if A("wind") < t < A("brake") else 0)
@@ -414,7 +414,7 @@ def build(k):
     vis([o for o in slew.children if o not in (jib, cj, *blocks)], P); vis(secs[:3], P); vis([base], [(0, SLAB0)])
     vis([secs[3]], [(GAP, SHAFT0), (HERO, 1e9)])
     for i in range(4, N_TALL): t = GROW0 + (i - 4) / (N_TALL - 4) * (GROW1 - GROW0); vis([secs[i]], [(t, SHAFT0), (HERO, 1e9)]); k.sound("metal", t, -5)
-    vis([secs[N_TALL]], [(A("mostly") + .1, 1e9)])
+    vis(secs[N_TALL:], [(A("mostly") + .05, 1e9)]); k.sound("metal", A("built", 2) + .1, 1)
     k.sound("metal", LAND, 2); k.sound("impact", LAND); k.dust(LAND, (0, 0, .25), 2.2, n=16)
     # falls
     for t, r in ((ENDF, 32.0), (ENDB, -20.7)): p = D * r; k.dust(t, (p.x, p.y, .2), 3.2, n=18); k.sound("impact", t, 2); k.sound("metal", t, 3); k.sound("thunder", t, -6); k.sound("metal", t + .12, -2)
@@ -792,7 +792,7 @@ def build(k):
         (SHAFT0, (EX - 1.5, -7.2, ez(SHAFT0) + 1.9), (EX, 3.4, ez(SHAFT0) + 1.0), 31, "cut"),
         (HERO - .034, (EX - .4, -6.6, ez(HERO) + 1.8), (EX, 3.4, ez(HERO) + .95), 31, "glide"),
         (HERO, (-8.2, -95.5, 1.7), (1.5, 0, 33.0), 27, "cut"),
-        (END + .3, (-8.0, -94.9, 1.6), (1.5, 0, 35.0), 27, "glide")])
+        (END + .3, (-8.0, -94.9, 1.6), (1.5, 0, 40.0), 27, "glide")])
     # the ride is steady, not eased
     for o in (k.cam, k.aim):
         for c in o.animation_data.action.fcurves:
