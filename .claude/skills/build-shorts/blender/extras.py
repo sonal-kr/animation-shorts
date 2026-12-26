@@ -6,6 +6,13 @@ RAD = math.radians
 class Extras:
     def __init__(x, k, seed=21):
         x.k, x.R = k, random.Random(seed); x.END = k.words[-1]["e"] + .7; x.LAST = math.ceil(x.END * k.fps) + 2
+        plain, cache = k.ball, {}
+        def ball(r, loc=(0, 0, 0), mat=None, scale=(1, 1, 1)):
+            """Same ball, same mesh: dust and drops ask for thousands of them."""
+            key = (round(r, 5), mat.name if mat else ""); me = cache.get(key)
+            if me is None: o = plain(r, loc, mat, scale); cache[key] = o.data; return o
+            o = bpy.data.objects.new("Sphere", me); k.s.collection.objects.link(o); o.location, o.scale = loc, scale; return o
+        k.ball = ball
 
     # ---------- grouping, showing, hiding ----------
     def vis(x, objs, spans):
@@ -231,14 +238,14 @@ class Extras:
         """Conifer: drooping branches in rings, made of flat needle fans."""
         k = x.k; x.leafmats(); m = k.mats.get("pine" + color) or x.island(k.mat("pine" + color, color, .7), .55, 1.4); r = random.Random(seed); v, f = [], []; L = int(h * 2.6)
         for i in range(L):
-            u = i / (L - 1); z = h * (.1 + .88 * u); R0 = w * (1 - u) ** .85 + .12; nb = max(5, int(13 * (1 - u) + 5)); a0 = r.uniform(0, 6)
+            u = i / (L - 1); z = h * (.1 + .88 * u); R0 = w * (1 - u) ** .8 + .26; nb = max(5, int(13 * (1 - u) + 5)); a0 = r.uniform(0, 6)
             for b in range(nb):
                 a = a0 + b / nb * math.tau + r.uniform(-.2, .2); rr = R0 * r.uniform(.8, 1.12); d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0)); prev = Vector((0, 0, z)); dr = r.uniform(.24, .42)
                 for q in range(1, 5):
                     t = q / 4; p = Vector((0, 0, z)) + d * rr * t - Vector((0, 0, rr * dr * t * t)); ww = rr * .3 * (1 - t * .75) + .05
                     for sg in (-1, 1): j = len(v); tip = p + s * sg * ww - Vector((0, 0, ww * .35 + r.uniform(0, .05))); v += [tuple(prev), tuple(p), tuple(tip)]; f.append((j, j + 1, j + 2))
                     prev = p
-        return x.coll(f"pine{seed}", [k.add("needles", v, f, m), k.tube([(0, 0, -.5), (0, 0, h * .4), (0, 0, h * .97)], .018 * h, x.bark)])
+        return x.coll(f"pine{seed}", [k.add("needles", v, f, m), k.tube([(0, 0, -.5), (0, 0, h * .4), (0, 0, h * .84)], .015 * h, x.bark)])
     def stones(x, name, r, mats, n=6, angular=False, seed=40):
         """Collection of single stones for k.scatter: smooth pebbles or sharp crushed rock."""
         k = x.k; c = bpy.data.collections.new(name); k.lib.children.link(c); rr = random.Random(seed)
