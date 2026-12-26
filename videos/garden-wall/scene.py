@@ -101,7 +101,7 @@ def build(k):
     def inv(h, z): return next(q for q in (j * .01 for j in range(1, 1300)) if h(q) >= z)
     def fillpts(h, z0, z1, s, b=lambda z: 0):
         """Soil between the wall side (offset s) and the hill, from z0 up to z1."""
-        e0, e1 = max(inv(h, max(z0, .012)), s + b(z0) + .02), inv(h, z1); m = [e0 + (e1 - e0) * j / 12 for j in range(13)]; return [(s + b(z0), z0), (s + b(z1), z1)] + [(q, min(z1, max(z0, h(q)))) for q in m[::-1]]
+        e0, e1 = max(inv(h, max(z0, .012)), s + b(z0) + .02), inv(h, z1); m = [e0 + (e1 - e0) * j / 12 for j in range(13)]; return [(s + b(z0), z0), (s + b(z1), z1)] + [(q, min(z1, max(z0, h(q)) - (.1 if z0 <= 0 and q < e1 - .01 else 0))) for q in m[::-1]]
     bc = bpy.data.collections.new("lawnblades"); k.lib.children.link(bc); [k._blades(bc, 10 + i, 46, .055, .07, blade) for i in range(4)]; wc = bpy.data.collections.new("wildblades"); k.lib.children.link(wc); [k._blades(wc, 20 + i, 46, .13, .11, wild) for i in range(4)]
     def turf(name, xa, xb, h, p, q, coll=None, dens=230, seed=1, step=.25):
         nx = max(2, round((xb - xa) / step)); o = x.grid(name, [xa + (xb - xa) * i / nx for i in range(nx + 1)], [p + (q - p) * j / 14 for j in range(15)], lambda a, b: h(a) + .012, under); k.scatter(o, coll or bc, dens, (.7, 1.25), seed, tilt=.14); return o
@@ -146,7 +146,7 @@ def build(k):
     BURY = A("bury"); [dual(lambda p, q, c=c: [x.side("packed", c, p, q, fillm)], BURY + .3) for c in ([(-.13, -.2), (0, -.2), (0, -.004), (-.13, -.004)], [(.3, -.2), (.5, -.2), (.5, -.004), (.3, -.004)])]; r0 = wall(0, 1, BURY - .26, D1, straight, BURY, BURY); flash(blockm, BURY + .02, BURY + .42); k.sound("impact", BURY, 0)
     wall(1, 7, 0, D1, straight, A("row", 2) - .05, A("row", 2) + .4)
     GR = A("foot") - .3; W1 = A("rains")
-    def poly(name, pts, mat, a, b): return dual(lambda p, q: [x.side(name, pts, p, q, mat)], a, b)[0]
+    def poly(name, pts, mat, a, b): return dual(lambda p, q: [x.side(name, pts, .004 if p == 0 and name.startswith("fill") else p, q, mat)], a, b)[0]
     wr1 = A("row", 2) + .38; poly("fillB", fillpts(dug(E1), 0, 1.19, .3), fillm, wr1, GR); k.sound("dirt", wr1);
     for a, b, s in ((wr1 + .02, GR, .3), (GR, D1, .62)):
         dual(lambda p, q: [turf("lawnB", s, top1 + .05, flat, p, q, seed=2)], a, b); o = skirt("skl", s, top1 + .05, flat); vis([o], cut(SECT, a, b))

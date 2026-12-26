@@ -29,7 +29,7 @@ def build(k):
     # ------------------------------------------------------------ materials
     red, white, dark, black = k.mat("cab", "#C8221A", .28, 0, 0, .7), k.mat("body", "#ECEAE3", .4, 0, 0, .3), k.mat("darkm", "#23262A", .55), k.mat("tyre", "#17181A", .85, 0, 0, 0, 0, .3, 60)
     steel, chrome = k.mat("steel", "#A9AFB4", .32, 1), k.mat("chrome", "#DDE2E6", .1, 1); glass = k.mat("glass", "#26343C", .05, .1, 0, .9); lamp = k.mat("lamp", "#FFF3D6", .2, 0, 0, .5, .8); amber = k.mat("amber", "#FF8A1E", .3, 0, 0, .5, .4); tail = k.mat("tail", "#C4140E", .3, 0, 0, .5, .3)
-    yellow = k.mat("tow", "#F2B50C", .3, 0, 0, .6); orangem = x.island(k.mat("orange", "#F06A00", .42, 0, 0, .25, 0, .12, 60), .82, 1.15); leafm = k.mat("oleaf", "#3E7D2A", .5)
+    yellow = k.mat("tow", "#F2B50C", .3, 0, 0, .6); orangem = x.island(k.mat("orange", "#E88A00", .42, 0, 0, .25, 0, .12, 60), .82, 1.15); leafm = k.mat("oleaf", "#3E7D2A", .5)
     conc = k.tex("brushed_concrete", 2.6, tint=(1.6, 1.58, 1.5), bump=.6, spec=.25, sat=.6); wallm = x.island(conc.copy(), .8, 1.12); asphalt = x.twoscale(k.tex("asphalt_02", 4.0, tint=(1.35, 1.35, 1.38), spec=.2).copy(), .3); newasph = k.tex("asphalt_02", 3.0, tint=(.85, .87, .92), spec=.25)
     grassm = x.patchy(x.twoscale(k.tex("leafy_grass", 5.0, tint=(.5, .96, .34), bump=.9, spec=.08, sat=1.05).copy(), .31), .035, .66, 1.18)
     soilm = x.soil(((-9, (.44, .37, .32)), (-5.0, (.56, .46, .38)), (-2.4, (.7, .57, .45)), (-2.2, (.6, .48, .38)), (-.55, (.5, .4, .32)), (-.35, (.42, .34, .28)), (.5, (.42, .35, .28))), 2.5)
@@ -222,7 +222,7 @@ def build(k):
         p = now(t); q = p[2](t); s = p[3]; f_, r_ = q + 2.7, q - 2.5; bed_ = lambda a: s(t, a) if a > X0 else 0
         za, zb = RZ(f_) - bed_(f_), RZ(r_) - bed_(r_); return q, (za * 2.5 + zb * 2.7) / 5.2, math.atan2(za - zb, 5.2)
     STARTS = [p[0] for p in PASS] + [p[1] for p in PASS if p[1] < 1e8]
-    x.bake(T, "location", lambda t: (tpose(t)[0], .5 * ease((t - A("drags")) / .9) if C3b < t < HERO else 0, tpose(t)[1] + .055) if now(t) else (-300, 0, 60), STARTS)
+    x.bake(T, "location", lambda t: (tpose(t)[0], .5 * ease((t - A("drags")) / .9) if C3b < t < HERO else 0, tpose(t)[1] + .055) if now(t) else (-300, 0, -400), STARTS)
     x.bake(T, "rotation_euler", lambda t: (0, -tpose(t)[2] + (.05 * math.sin((t - NB - .4) * 14) * math.exp(-(t - NB - .4) * 4) if NB + .4 < t < C2a else 0) + (.03 if NB < t < NB + .4 else 0), 0) if now(t) else (0, 0, 0), STARTS)
     SP0, SP1 = A("completely") - .1, A("So", 6) - .05
     for i, w in enumerate(TW): x.bake(w, "rotation_euler", lambda t, i=i: (0, (tx(t) / .52 + (34 * max(0, min(t, SP1) - SP0) if i > 1 and C3b < t < HERO else 0)) % math.tau if now(t) else 0, 0), STARTS)
@@ -396,6 +396,7 @@ def build(k):
         gx = [i * 2.0 for i in range(-18, 46)]; pl = x.grid("tuftplane", gx, [y0, (y0 + y1) / 2, y1], lambda a, b: H(a, b) + .01, grassm, lambda a, b: a < 14 and b > 4 and near(a, b)[0] < 6); k.scatter(pl, gc, m, (.6, 1.5), 3, keep=False)
         if sp_: vis([pl], sp_)
         else: x.vis([pl], [(0, L0)]) if y0 < 0 else None
+    wide_ = x.grid("tuftplane3", gx, [-34, -28, -22, -16, -9.5], lambda a, b: H(a, b) + .01, grassm); k.scatter(wide_, gc, 11, (.8, 1.8), 5, keep=False); vis([wide_], FRONT)
     far_ = x.grid("tuftplane2", [i * 2.0 for i in range(2, 45)], [8.7, 11, 14], lambda a, b: H(a, b) + .01, grassm, lambda a, b: a < 22 and near(a, b)[0] < 6); k.scatter(far_, gc, 20, (.6, 1.5), 4, keep=False)
     for i, a in enumerate(range(-6, 90, 8)):  # red reflector posts along the ramp
         for s in (-1, 1): e = k.group([k.box((.1, .06, 1.0), (0, 0, .5), white, .015), k.box((.11, .07, .16), (0, 0, .82), tail, .01)], P(a + 8, s * 4.28, 0), "post"); vis([e], cut(FRONT, C1b) if s < 0 else [(C1b, 1e9)])
