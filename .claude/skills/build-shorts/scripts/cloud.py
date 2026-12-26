@@ -1,7 +1,8 @@
 """Cloud render on GitHub (needs gh signed in, and this folder pushed to a repo).
   python cloud.py busy                              are the machines free?
   python cloud.py stills SLUG 30,400,900 [percent]  test frames
-  python cloud.py full SLUG [samples] [fps] [machines]   whole picture (default 96, 30 fps, 20 machines)
+  python cloud.py draft SLUG                        small, rough moving preview on 10 machines
+  python cloud.py full SLUG [samples] [fps] [machines]   whole picture (default 96, 30 fps, 10 machines)
   python cloud.py get SLUG RUN_ID                   download the result into videos/SLUG/"""
 import json, subprocess, sys
 from pathlib import Path
@@ -14,15 +15,16 @@ def busy():
             if x["status"] != "completed": n += 1; print("active:", r["name"], x["displayTitle"], x["status"], x["databaseId"])
     print("free" if not n else f"{n} other run(s) are using or waiting for the 20 machines"); return n
 def push(slug):
-    sh("git", "add", "-A"); 
-    if sh("git", "status", "--porcelain"): sh("git", "commit", "-m", f"{slug}: update scene\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+    own = [f"videos/{slug}/{n}" for n in ("scene.py", "assets.json", "words.json")]; sh("git", "add", *own)  # only this short: others may be half done
+    if sh("git", "diff", "--cached", "--name-only", "--", *own): sh("git", "commit", "-m", f"{slug}: update scene\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", "--", *own)
     sh("git", "push")
-def start(slug, mode, frames, samples="96", percent="100", fps="30", machines="20"):
+def start(slug, mode, frames, samples="96", percent="100", fps="30", machines="10"):
     push(slug); sh("gh", "workflow", "run", "render.yml", "-f", f"video={slug}", "-f", f"mode={mode}", "-f", f"frames={frames}", "-f", f"samples={samples}", "-f", f"percent={percent}", "-f", f"fps={fps}", "-f", f"machines={machines}")
     print("started. Follow it with: gh run list -L 3")
 c, a = sys.argv[1], sys.argv[2:]
 if c == "busy": busy()
 elif c == "stills": start(a[0], "stills", a[1], percent=a[2] if len(a) > 2 else "100")
-elif c == "full":
-    end = json.loads((ROOT / "videos" / a[0] / "words.json").read_text(encoding="utf-8"))[-1]["e"]; fps = a[2] if len(a) > 2 else "30"; start(a[0], "full", round((end + .6) * int(fps)), a[1] if len(a) > 1 else "96", "100", fps, a[3] if len(a) > 3 else "20")
+elif c in ("full", "draft"):
+    if c == "draft": a = [a[0], "8", "30", "10"]
+    end = json.loads((ROOT / "videos" / a[0] / "words.json").read_text(encoding="utf-8"))[-1]["e"]; fps = a[2] if len(a) > 2 else "30"; start(a[0], "full", round((end + .6) * int(fps)), a[1] if len(a) > 1 else "96", "25" if c == "draft" else "100", fps, a[3] if len(a) > 3 else "10")
 elif c == "get": sh("gh", "run", "download", a[1], "-D", str(ROOT / "videos" / a[0] / "cloud")); print("\n".join(str(p) for p in (ROOT / "videos" / a[0] / "cloud").rglob("*.*")))

@@ -16,7 +16,7 @@ Each short lives in `videos/<slug>/`. Work out which step it is on from the file
 | 3 Timing | `words.py` | below | No |
 | 4 Scene | Storyboard, assets, `scene.py`, local stills | `references/style.md`, `references/scene.md` | No |
 | 5 Cloud stills | 8-12 stills, fix, repeat | `references/scene.md` | Show them once, then go on |
-| 6 Full render | 20 machines | below | No |
+| 6 Full render | 10 machines | below | No |
 | 7 Finish | Sound, captions, check, deliver | `references/sound.md` | Deliver |
 
 All commands run from the project root. `S=.claude/skills/build-shorts/scripts`
@@ -29,7 +29,7 @@ All commands run from the project root. `S=.claude/skills/build-shorts/scripts`
 `tools/blender/blender.exe -b --factory-startup -P .claude/skills/build-shorts/blender/render.py -- videos/<slug> --list 50,200 --samples 16 --percent 25 --out videos/<slug>/look`
 Run local renders in the background, one at a time: the PC has 4 GB of memory.
 
-**5-6 Cloud.** `python $S/cloud.py busy` first. The 20 machines are shared with the user's other videos: if something is running, tell the user and wait, never cancel their runs. Then `cloud.py stills <slug> 30,400,900`, `cloud.py full <slug>`, `cloud.py get <slug> RUN_ID`. Only scene code, asset names and word timings are uploaded, never the voiceover. If pieces fail, `gh run rerun RUN_ID --failed` repeats only those.
+**5-6 Cloud.** `python $S/cloud.py busy` first. The 20 machines are shared with the user's other videos; never cancel their runs. Final renders use 10 machines, one final at a time: if another final is running, tell the user and wait. The other 10 are for test frames and drafts, which may start any time: `cloud.py stills <slug> 30,400,900`, `cloud.py draft <slug>` (small moving preview). Then `cloud.py full <slug>`, `cloud.py get <slug> RUN_ID`. Only scene code, asset names and word timings are uploaded, never the voiceover. If pieces fail, `gh run rerun RUN_ID --failed` repeats only those.
 If this folder is not connected to GitHub yet, ask before creating the repo: it must be public for enough free machine time, so the scene code and the words of the script are visible to anyone.
 
 **7 Finish.** Write `sound.json`, then `python $S/finish.py videos/<slug> --clip videos/<slug>/cloud/picture/picture.mp4`. Then `python $S/check.py videos/<slug>/<slug>.mp4`, fix every FIX line, open `sheet.jpg` and check:

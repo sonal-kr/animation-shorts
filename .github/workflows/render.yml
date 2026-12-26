@@ -10,9 +10,10 @@ on:
       frames: { description: "stills: frame list like 30,400  full: last frame number", required: true, type: string }
       samples: { default: "96", type: string }
       percent: { default: "100", type: string }
-      machines: { default: "20", type: string }
+      machines: { description: "finals 10, so that 10 stay free for tests", default: "10", type: string }
+      reuse: { description: "run number of a stopped full render: its finished pieces are kept", default: "", type: string }
       fps: { default: "30", type: string }
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 env: { BLENDER: 4.5.18, VIDEO: "${{ inputs.video }}", MODE: "${{ inputs.mode }}", FRAMES: "${{ inputs.frames }}", SAMPLES: "${{ inputs.samples }}", PERCENT: "${{ inputs.percent }}", FPS: "${{ inputs.fps }}" }
 jobs:
   plan:
@@ -20,15 +21,19 @@ jobs:
     outputs: { matrix: "${{ steps.p.outputs.matrix }}" }
     steps:
       - id: p
+        env: { REUSE: "${{ inputs.reuse }}", GH_TOKEN: "${{ github.token }}" }
         run: |
+          echo > have.txt; if [ -n "$REUSE" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$REUSE/artifacts?per_page=100" --jq '.artifacts[]|select(.expired|not)|.name' > have.txt; fi
           python3 - <<'EOF'
           import json, os, re
           v, mode, fr = os.environ["VIDEO"], os.environ["MODE"], os.environ["FRAMES"]
           assert re.fullmatch(r"[A-Za-z0-9_-]+", v) and re.fullmatch(r"[0-9,]+", fr)
           if mode == "stills":
-              f = fr.split(","); n = min(6, len(f)); parts = [{"i": f"{i:03d}", "arg": "--list " + ",".join(f[i::n])} for i in range(n)]
+              f = fr.split(","); n = min(10, len(f)); parts = [{"i": f"{i:03d}", "arg": "--list " + ",".join(f[i::n])} for i in range(n)]
           else:  # small pieces keep all machines busy even when some shots are much heavier
               last = int(fr); step = max(12, -(-last // 80)); parts = [{"i": f"{i:03d}", "arg": f"--frames {a}-{min(last, a + step - 1)}"} for i, a in enumerate(range(1, last + 1, step))]
+              have = set(open("have.txt").read().split()); parts = [q for q in parts if "piece-" + q["i"] not in have]
+              if os.environ["REUSE"]: parts.reverse()  # from the end: the other run may still be working on the first ones
           open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"include": parts}) + "\n"); print(len(parts), "pieces")
           EOF
   render:
@@ -37,10 +42,17 @@ jobs:
     timeout-minutes: 350
     strategy: { fail-fast: false, max-parallel: "${{ fromJSON(inputs.machines) }}", matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
     steps:
+      - id: have  # finished by the other run in the meantime? then skip it
+        env: { REUSE: "${{ inputs.reuse }}", GH_TOKEN: "${{ github.token }}", I: "${{ matrix.i }}" }
+        run: |
+          n=0; if [ -n "$REUSE" ]; then n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REUSE/artifacts?name=piece-$I" --jq .total_count); fi; echo "n=$n" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
+        if: steps.have.outputs.n == '0'
       - uses: actions/cache@v5
+        if: steps.have.outputs.n == '0'
         with: { path: ~/blender, key: "blender-${{ env.BLENDER }}" }
       - name: Blender
+        if: steps.have.outputs.n == '0'
         run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends ffmpeg libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 libxrender1 > /dev/null
           if [ ! -x ~/blender/blender ]; then
@@ -48,9 +60,12 @@ jobs:
             R="--retry 8 --retry-all-errors --retry-delay 15"; curl -sfLO $R $u/$f; curl -sfL $R $u/blender-$BLENDER.sha256 | grep " $f\$" | sha256sum -c -; mkdir -p ~/blender; tar xf $f -C ~/blender --strip-components=1
           fi
       - uses: actions/cache@v5
+        if: steps.have.outputs.n == '0'
         with: { path: assets/polyhaven, key: "ph-${{ hashFiles(format('videos/{0}/assets.json', inputs.video)) }}" }
       - run: python3 .claude/skills/build-shorts/scripts/get_asset.py sync "videos/$VIDEO"
+        if: steps.have.outputs.n == '0'
       - name: Render
+        if: steps.have.outputs.n == '0'
         env: { ARG: "${{ matrix.arg }}", I: "${{ matrix.i }}" }
         run: |
           set -o pipefail
@@ -60,6 +75,7 @@ jobs:
             ffmpeg -v error -framerate "$FPS" -start_number $first -i out/%05d.png -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p -g "$FPS" part-$I.mkv
             test "$(ffprobe -v error -count_packets -show_entries stream=nb_read_packets -of csv=p=0 part-$I.mkv | tr -d ,)" = "$n"; rm -r out; mkdir out; mv part-$I.mkv out/; fi
       - uses: actions/upload-artifact@v7
+        if: steps.have.outputs.n == '0'
         with: { name: "piece-${{ matrix.i }}", path: out, retention-days: 5, compression-level: 0 }
   join:
     needs: render
@@ -68,6 +84,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with: { pattern: piece-*, path: p, merge-multiple: true }
+      - if: inputs.reuse != ''
+        uses: actions/download-artifact@v8
+        with: { pattern: piece-*, path: p, merge-multiple: true, run-id: "${{ inputs.reuse }}", github-token: "${{ github.token }}" }
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null
           ls p/*.mkv | sort | sed "s/.*/file '&'/" > l.txt; ffmpeg -v error -f concat -safe 0 -i l.txt -c copy picture.mp4
