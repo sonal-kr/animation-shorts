@@ -56,7 +56,7 @@ def mix(v, cfg, dur, out):
         flt.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,silenceremove=start_periods=1:start_threshold=-42dB,atrim=0:{ln},volume={PEAK.get(base, -12) - loudest(p) + e.get('gain', 0):.1f}dB,afade=t=out:st={max(0.1, ln - 0.5)}:d=0.5,adelay={round(max(0, e['t'] - e.get('lead', .05)) * 1000)}:all=1[s{n}]"); tags.append(f"[s{n}]"); n += 1
     if bed: flt.append("".join(bed) + f"amix=inputs={len(bed)}:normalize=0[bed];[bed][key]sidechaincompress=threshold=0.03:ratio=4:attack=25:release=350[duck]"); tags.append("[duck]")
     else: flt.append("[key]anullsink")
-    flt.append("[v]" + "".join(tags) + f"amix=inputs={len(tags) + 1}:normalize=0:duration=longest,apad,atrim=0:{dur},loudnorm=I=-14:TP=-1:LRA=7,aresample=48000[out]")
+    flt.append("[v]" + "".join(tags) + f"amix=inputs={len(tags) + 1}:normalize=0:duration=longest,apad,atrim=0:{dur},loudnorm=I=-14:TP={cfg.get('tp', -1)}:LRA=7,aresample=48000[out]")
     # Windows allows 32k characters per command: the filter goes in a file and paths are short
     fs = v / "mix-filter.txt"; fs.write_text(";\n".join(flt), encoding="utf-8"); rel = lambda x: Path(x).resolve().relative_to(ROOT).as_posix(); ins = [rel(x) if i and ins[i - 1] == "-i" else x for i, x in enumerate(ins)]
     subprocess.run([ffmpeg(), "-v", "error", "-y", *ins, "-filter_complex_script", rel(fs), "-map", "[out]", "-c:a", "pcm_s16le", rel(out)], check=True, cwd=ROOT); fs.unlink(); print("mixed", used, "effects")

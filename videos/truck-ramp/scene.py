@@ -207,7 +207,7 @@ def build(k):
     # one pass after the other: where the truck is and how deep it sinks, as plain functions of time
     def stopat(t0, t1, a, b, p=2): return lambda t: b - (b - a) * (1 - max(0, min(1, (t - t0) / (t1 - t0)))) ** p
     UP0, UP1 = A("uphill") - .15, A("stops") + .1; BK = A("rolls") - .35; up = stopat(UP0, UP1, -10, 44)
-    CR0, CR1 = A("They") - .1, A("So", 4) - .02; SK0, SK1 = A("wheels", 2) - .75, A("foot") + .05; NB = A("stops", 2) - .04; TP0, TP1 = A("slowly") - .3, C2b; FIN0, FIN1 = A("use") - .75, A("get") + .1
+    CR0, CR1 = A("They") - .1, A("So", 4) - .02; SK0, SK1 = A("wheels", 2) - .75, A("foot") + .05; NB = A("stops", 2) - .04; TP0, TP1 = C2a + .02, C2b; FIN0, FIN1 = A("use") - .75, A("get") + .1
     PASS = [  # start, end, x(t), sink(t, x)
         (UP0, S2, lambda t: up(t) if t < BK else 44 - 9.2 * (t - BK) ** 2, lambda t, q: 0),
         (CR0, CR1, lambda t: 30 + (t - CR0) * 5.4, lambda t, q: .035),
@@ -347,6 +347,7 @@ def build(k):
     for o in pr: o.rotation_euler[1] = math.pi / 2
     slots = boxes("slots", [((-16.75 + i * .5, 0, .15), (.22, .08, .03)) for i in range(68)] + [((-16.75 + i * .5, -.125, .085), (.22, .03, .06)) for i in range(68)], dark); x.par([pp, *pr, slots], pg); vis([pg], [(t - .3, C3b)]); x.slide(pg, t, (22, 0, 22 * .09), .34); k.sound("metal", t, 1); k.sound("thud", t); flash(pipem, t, t + .42)
     chan = x.strip("trench", RX, lambda q: Tb(q) - .02, lambda q: RZ(q) - 1.45, CY - .015, CY + .3, roundb); vis([chan], [(t - .25, C3b)])
+    tf = [13 + i * .5 for i in range(69)]; v = [(q, CY - .02, z) for q in tf for z in (RZ(q) - 1.4, Tb(q) - .03)]; tface = k.add("trenchface", v, [(i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1) for i in range(len(tf) - 1)], roundb); grow(tface, peb, 330, (.5, 1.2), 6, False); vis([tface], [(t - .25, C3b)])
     wat = x.runwater("drainwater", (.07, .33, .45), (.7, .92, .95), .8, (.8, 5, 5), (2.2, 0, 0)); ws_ = k.box((34, .16, .1), P(30, CY - .2, -1.27), wat, .02); ws_.rotation_euler[1] = -sl; vis([ws_], [(RF + .25, C3b)]); k.sound("splash", RF + .2, -2)
     for i in range(46): t_ = RF + .15 + R.uniform(0, .7); q = 24 + R.uniform(0, 13); d = k.ball(.035, P(q, CY - .1, -.5), wat, (1, 1, 1.7)); vis([d], [(t_, min(C3b, t_ + .35))]); k.key(d, "location", t_, P(q, CY - .1, -.25), "QUAD", "EASE_IN"); k.key(d, "location", t_ + .33, P(q, CY - .12, -1.1))
 
@@ -395,7 +396,7 @@ def build(k):
     for y0, y1, sp_, m in ((4.05, 10.5, None, 26), (-9.5, -4.05, FRONT, 26)):
         gx = [i * 2.0 for i in range(-18, 46)]; pl = x.grid("tuftplane", gx, [y0, (y0 + y1) / 2, y1], lambda a, b: H(a, b) + .01, grassm, lambda a, b: a < 14 and b > 4 and near(a, b)[0] < 6); k.scatter(pl, gc, m, (.6, 1.5), 3, keep=False)
         if sp_: vis([pl], sp_)
-        else: x.vis([pl], [(0, L0)]) if y0 < 0 else None
+        else: vis([pl], [(0, A("So", 6) + .1)])   # the service lane lies here later
     wide_ = x.grid("tuftplane3", gx, [-34, -28, -22, -16, -9.5], lambda a, b: H(a, b) + .01, grassm); k.scatter(wide_, gc, 11, (.8, 1.8), 5, keep=False); vis([wide_], FRONT)
     far_ = x.grid("tuftplane2", [i * 2.0 for i in range(2, 45)], [8.7, 11, 14], lambda a, b: H(a, b) + .01, grassm, lambda a, b: a < 22 and near(a, b)[0] < 6); k.scatter(far_, gc, 20, (.6, 1.5), 4, keep=False)
     for i, a in enumerate(range(-6, 90, 8)):  # red reflector posts along the ramp
