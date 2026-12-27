@@ -1,7 +1,7 @@
 # Renders the PICTURE of one short on up to 20 machines. No voiceover, music or captions are uploaded here:
 # they are added on the PC by finish.py. Started by scripts/cloud.py.
 name: render
-run-name: ${{ inputs.video }} ${{ inputs.mode }}
+run-name: ${{ inputs.video }} ${{ inputs.mode == 'full' && inputs.percent != '100' && 'draft' || inputs.mode }}
 on:
   workflow_dispatch:
     inputs:
@@ -14,20 +14,40 @@ on:
       pieces: { description: "a final is cut into about this many pieces (at most 250); keep the same number with reuse", default: "80", type: string }
       reuse: { description: "run number of a stopped full render: its finished pieces are kept", default: "", type: string }
       fps: { default: "30", type: string }
-permissions: { contents: read, actions: read }
-# finals wait for each other and run in the order they were started; drafts and stills run any time
-concurrency:
-  group: "${{ inputs.mode == 'full' && inputs.percent == '100' && 'finals' || github.run_id }}"
-  cancel-in-progress: false
-  queue: max
-env: { BLENDER: 4.5.18, VIDEO: "${{ inputs.video }}", MODE: "${{ inputs.mode }}", FRAMES: "${{ inputs.frames }}", SAMPLES: "${{ inputs.samples }}", PERCENT: "${{ inputs.percent }}", FPS: "${{ inputs.fps }}" }
+      next: { description: "shorts to render after this one, like garden-wall:2100,boat-wheel:1900 (name:last frame)", default: "", type: string }
+permissions: { contents: read, actions: write }
+# No machine may stand idle: when the LAST piece of a short starts, it starts the next short in the list, which
+# then takes over every machine that comes free. The job "next" does the same at the end, in case that failed.
+env:
+  START_NEXT: |
+    set -eu
+    s=${NEXT%%,*}; rest=; case "$NEXT" in *,*) rest=${NEXT#*,};; esac
+    [[ "$s" =~ ^([A-Za-z0-9_-]+):([0-9]+)$ ]]; v=${BASH_REMATCH[1]}; f=${BASH_REMATCH[2]}
+    for try in 1 2 3 4 5; do
+      if since=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at) \
+        && n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/render.yml/runs?per_page=100" --jq "[.workflow_runs[]|select(.display_title==\"$v $KIND\" and .created_at>\"$since\")]|length"); then
+        if [ "$n" != 0 ]; then echo "$v was already started"; exit 0; fi
+        if gh workflow run render.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f video="$v" -f mode=full -f frames="$f" -f samples="$SAMPLES" -f percent="$PERCENT" -f fps="$FPS" -f machines="$MACHINES" -f pieces="$PIECES" -f next="$rest"; then echo "started $v"; exit 0; fi
+      fi; sleep 20
+    done; exit 1
+  NEXT: "${{ inputs.next }}"
+  KIND: "${{ inputs.percent != '100' && 'draft' || 'full' }}"
+  MACHINES: "${{ inputs.machines }}"
+  PIECES: "${{ inputs.pieces }}"
+  BLENDER: 4.5.18
+  VIDEO: "${{ inputs.video }}"
+  MODE: "${{ inputs.mode }}"
+  FRAMES: "${{ inputs.frames }}"
+  SAMPLES: "${{ inputs.samples }}"
+  PERCENT: "${{ inputs.percent }}"
+  FPS: "${{ inputs.fps }}"
 jobs:
   plan:
     runs-on: ubuntu-24.04
     outputs: { matrix: "${{ steps.p.outputs.matrix }}" }
     steps:
       - id: p
-        env: { REUSE: "${{ inputs.reuse }}", GH_TOKEN: "${{ github.token }}", PIECES: "${{ inputs.pieces }}" }
+        env: { REUSE: "${{ inputs.reuse }}", GH_TOKEN: "${{ github.token }}" }
         run: |
           echo > have.txt; if [ -n "$REUSE" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$REUSE/artifacts?per_page=100" --jq '.artifacts[]|select(.expired|not)|.name' > have.txt; fi
           python3 - <<'EOF'
@@ -48,6 +68,12 @@ jobs:
     timeout-minutes: 350
     strategy: { fail-fast: false, max-parallel: "${{ fromJSON(inputs.machines) }}", matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
     steps:
+      - name: Start the next short
+        if: inputs.mode == 'full' && inputs.next != '' && strategy.job-index == strategy.job-total - 1
+        continue-on-error: true
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash -c "$START_NEXT"
       - id: have  # finished by the other run in the meantime? then skip it
         env: { REUSE: "${{ inputs.reuse }}", GH_TOKEN: "${{ github.token }}", I: "${{ matrix.i }}" }
         run: |
@@ -83,6 +109,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: steps.have.outputs.n == '0'
         with: { name: "piece-${{ matrix.i }}", path: out, retention-days: 5, compression-level: 0 }
+  next:
+    needs: render
+    if: "!cancelled() && inputs.mode == 'full' && inputs.next != ''"
+    runs-on: ubuntu-24.04
+    steps:
+      - { shell: bash, env: { GH_TOKEN: "${{ github.token }}" }, run: bash -c "$START_NEXT" }
   join:
     needs: render
     if: inputs.mode == 'full'
