@@ -44,7 +44,7 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04
-    outputs: { matrix: "${{ steps.p.outputs.matrix }}" }
+    outputs: { matrix: "${{ steps.p.outputs.matrix }}", last: "${{ steps.p.outputs.last }}" }
     steps:
       - id: p
         env: { REUSE: "${{ inputs.reuse }}", GH_TOKEN: "${{ github.token }}" }
@@ -60,7 +60,7 @@ jobs:
               last = int(fr); step = max(12, -(-last // min(250, int(os.environ["PIECES"])))); parts = [{"i": f"{i:03d}", "arg": f"--frames {a}-{min(last, a + step - 1)}"} for i, a in enumerate(range(1, last + 1, step))]
               have = set(open("have.txt").read().split()); parts = [q for q in parts if "piece-" + q["i"] not in have]
               if os.environ["REUSE"]: parts.reverse()  # from the end: the other run may still be working on the first ones
-          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"include": parts}) + "\n"); print(len(parts), "pieces")
+          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"include": parts}) + "\nlast=" + (parts[-1]["i"] if parts else "") + "\n"); print(len(parts), "pieces")
           EOF
   render:
     needs: plan
@@ -69,7 +69,7 @@ jobs:
     strategy: { fail-fast: false, max-parallel: "${{ fromJSON(inputs.machines) }}", matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
     steps:
       - name: Start the next short
-        if: inputs.mode == 'full' && inputs.next != '' && strategy.job-index == strategy.job-total - 1
+        if: inputs.mode == 'full' && inputs.next != '' && matrix.i == needs.plan.outputs.last
         continue-on-error: true
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
