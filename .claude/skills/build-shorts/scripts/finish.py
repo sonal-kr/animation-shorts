@@ -70,5 +70,6 @@ def main():
     out = Path(a.out or v / f"{v.name}.mp4"); swap = {int(p.stem): p for p in sorted(Path(a.swap).rglob("*.png"))} if a.swap else {}; sw, last = "", "p"
     for i, (f, p) in enumerate(swap.items()): sw += f";[{3 + i}:v]format=yuv420p[w{i}];[{last}][w{i}]overlay=eof_action=repeat:format=yuv420:enable='eq(n,{f - 1})'[q{i}]"; last = f"q{i}"
     if swap: print("swapped frames", *swap)
-    subprocess.run([ff, "-v", "error", "-y", *pic, "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(wav), *[x for p in swap.values() for x in ("-i", str(p))], "-filter_complex", f"[0:v]scale=1080:1920:flags=lanczos,fps={FPS}[p]{sw};[1:v]fps={FPS},format=rgba[c];[{last}][c]overlay=0:{top}:eof_action=pass,format=yuv420p[o]", "-map", "[o]", "-map", "2:a", *enc, "-c:a", "aac", "-b:a", "256k", "-t", str(dur), "-movflags", "+faststart", str(out)], check=True); print("wrote", out)
+    # settb/setpts: joined pieces carry slightly uneven times, which dropped frames and shifted --swap; count frames instead
+    subprocess.run([ff, "-v", "error", "-y", *pic, "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(wav), *[x for p in swap.values() for x in ("-i", str(p))], "-filter_complex", f"[0:v]settb=1/{FPS},setpts=N,scale=1080:1920:flags=lanczos,fps={FPS}[p]{sw};[1:v]fps={FPS},format=rgba[c];[{last}][c]overlay=0:{top}:eof_action=pass,format=yuv420p[o]", "-map", "[o]", "-map", "2:a", *enc, "-c:a", "aac", "-b:a", "256k", "-t", str(dur), "-movflags", "+faststart", str(out)], check=True); print("wrote", out)
 if __name__ == "__main__": main()
