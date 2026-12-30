@@ -63,7 +63,7 @@ class Kit:
         c.sample_clamp_indirect, c.caustics_reflective, c.caustics_refractive = 6, False, False
         s.render.use_persistent_data = False; s.render.resolution_percentage = percent
         s.render.use_motion_blur, s.render.motion_blur_shutter = blur, .45
-        s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Base Contrast"; s.view_settings.exposure = .72
+        s.view_settings.view_transform = "AgX"; s.view_settings.look, s.view_settings.exposure = getattr(k, "grade", ("AgX - Base Contrast", .72))  # a scene may set k.grade = (look, exposure)
         s.render.image_settings.file_format = "PNG"
     def mat(k, name, color="#888888", rough=.55, metal=0, trans=0, coat=0, emit=0, bump=0, bump_scale=40, alpha=1):
         if name in k.mats: return k.mats[name]
