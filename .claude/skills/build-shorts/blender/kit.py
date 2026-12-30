@@ -362,6 +362,47 @@ class Kit:
             if nxt and nxt[4] != "glide":
                 drift = tuple(Vector(p).lerp(Vector(a), .06)); end = nxt[0] - (1 / k.fps if nxt[4] == "cut" else 0)
                 put(end, drift, a, lens, "CONSTANT" if nxt[4] == "cut" else "QUART")
+    def fly(k, items, orbit=6.0, push=.05):
+        """The reference camera: one flight that never stops. Use this for every new short; `shots` is only for the first six.
+        [(t, position, look_at, lens_mm, how, turn)]  how = 'sweep' (0.8 s curved travel) | 'whip' (0.4 s) | 'cut' | seconds of travel.
+        Between moves the camera keeps circling the subject (`orbit` degrees a second, already turning towards the next view) and moving in or out.
+        turn (optional) = own degrees a second for that shot, minus for the other way. look_at may be a function of t, to fly along with a moving thing.
+        It flies in an arc round the subject: check a frame in the middle of each travel for walls and ground."""
+        S = []
+        for it in items:
+            t, p, a, lens, how, turn = (*it, *("sweep", None)[len(it) - 4:]) if len(it) < 6 else it
+            aim = a if callable(a) else (lambda _, a=Vector(a): a); T = {"sweep": .8, "whip": .4, "cut": 0}.get(how, how); o = Vector(p) - Vector(aim(t + T))
+            S.append(dict(t=t, T=T, aim=aim, lens=lens, turn=turn, az=math.atan2(o.y, o.x), el=math.atan2(o.z, math.hypot(o.x, o.y)), r=o.length))
+        S[0]["T"] = 0; wrap = lambda x: (x + math.pi) % (2 * math.pi) - math.pi; way = 1
+        for a, b in zip(S, S[1:] + [None]):
+            if b and b["T"] and abs(wrap(b["az"] - a["az"])) > .05: way = math.copysign(1, wrap(b["az"] - a["az"]))
+            if a["turn"] is None: a["turn"] = way * orbit
+            a["push"] = push if b and b["T"] and b["r"] > a["r"] * 1.15 else -push
+        def pose(s, t):
+            h = t - s["t"] - s["T"]; lim = math.radians(40)
+            return s["az"] + lim * math.tanh(math.radians(s["turn"]) * h / lim), s["el"], s["r"] * math.exp(.45 * math.tanh(s["push"] * h / .45)), Vector(s["aim"](t)), s["lens"]
+        end = max(k.words[-1]["e"] + 1 if k.words else 0, S[-1]["t"] + 2); P, i = [], 0
+        for f in range(1, math.ceil(k.f(end)) + 1):
+            t = (f - 1) / k.fps
+            while i + 1 < len(S) and t >= S[i + 1]["t"] - 1e-6: i += 1
+            c = pose(S[i], t); s = S[i]
+            if i and s["T"] and t < s["t"] + s["T"]:
+                q = (t - s["t"]) / s["T"]; e = q * q * q * (q * (q * 6 - 15) + 10); b = pose(S[i - 1], t)
+                c = (b[0] + wrap(c[0] - b[0]) * e, b[1] + (c[1] - b[1]) * e, b[2] * (c[2] / b[2]) ** e, b[3].lerp(c[3], e), b[4] + (c[4] - b[4]) * e)
+            az, el, r, a, lens = c; pos = a + Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el))) * r
+            P.append((f, i, pos, a, lens))
+        def bake(o, path, rows):
+            n = len(rows[0]); o.keyframe_insert(path, frame=1); act = o.animation_data.action
+            curves = sorted((c for b in k.bags(act) if b.slot_handle == o.animation_data.action_slot.handle for c in b.fcurves if c.data_path == path), key=lambda c: c.array_index)
+            for j in range(n):
+                c = curves[j]; c.keyframe_points.clear(); c.keyframe_points.add(len(P))
+                for m, (kp, row) in enumerate(zip(c.keyframe_points, rows)):
+                    kp.co = (P[m][0], row[j]); last = m + 1 == len(P)
+                    kp.interpolation = "CONSTANT" if not last and P[m + 1][1] != P[m][1] and S[P[m + 1][1]]["T"] == 0 else "LINEAR"
+                c.update()
+        bake(k.cam, "location", [q[2] for q in P]); bake(k.aim, "location", [q[3] for q in P]); bake(k.cam.data, "lens", [(q[4],) for q in P])
+        for s in S[1:]:
+            if 0 < s["T"] <= .8: k.sound("whoosh", s["t"] + .1, -4 if s["T"] < .5 else -8)
     def settle_cuts(k):
         """Move every jump (hard cut, CONSTANT key, change within .7 frame) into the gap between two frames, where the shutter is closed.
         Without this the frame at a cut is smeared, or shows the new set from the old camera. render.py calls it after build()."""
