@@ -28,9 +28,12 @@ def gz(x, y, t): return h0(x, y) + sink(x, y, t)
 
 def build(k):
     x = Extras(k); A = functools.lru_cache(None)(k.at); R = random.Random(17); V = Vector; tr = x.track; vis, flash, boxes, beams, inst, bake = x.vis, x.flash, x.boxes, x.beams, x.inst, x.bake; S = k.s.collection.objects; END = x.END
-    k.grade = ("AgX - Medium High Contrast", .30)
+    k.grade = ("AgX - Medium High Contrast", .62)
     ST1, ST2 = (A("rains") - .45, 51.0), (A("soak") + .05, 66.7)
     k.sky("kloofendal_48d_partly_cloudy_puresky", 140, .95, 5.0, 46, -38); x.weather([ST1, ST2], storm=(.62, .67, .74), hits=(A("rains"), A("rains") + .17, 45.0, A("storm")))
+    for c in k.s.world.node_tree.animation_data.action.fcurves:   # calmer blue sky
+        if "Hue" in c.data_path and "inputs[1]" in c.data_path:
+            for p in c.keyframe_points: p.co.y *= .78; p.handle_left.y *= .78; p.handle_right.y *= .78
     x.rain(ST1[0], ST1[1], ((-34, 46), (-18, 34), (-8, 18)), 9000 if not LITE else 2500, (4, 1, -22), .012); x.rain(ST2[0], ST2[1], ((-18, 4), (-8, 12), (-7, 6)), 5000 if not LITE else 1500, (3, .5, -18), .007, 6)
 
     # ================================================================ materials
@@ -65,8 +68,8 @@ def build(k):
         a, c = (o.location.x if px is None else px), (o.location.y if py is None else py); z = h0(a, c) + off; u, v = wy(a, c) * d, wb(a, c) * b
         for s in STATE: k.key(o, "location", s[0], (o.location.x, o.location.y, z - u * s[1] - v * s[2]), "SINE")
         return o
-    grass = texrest(x.patchy(x.twoscale(k.tex("leafy_grass", 2.6, tint=(.66, 1.12, .42), bump=.8, spec=.1, sat=1.0).copy(), .31), .09, .7, 1.15)); mud = texrest(x.patchy(x.twoscale(k.tex("brown_mud_03", 2.8, tint=(.62, .55, .42), bump=1.2, spec=.3, sat=.8).copy(), .33), .2, .65, 1.15)); mudwet = k.mat("mudwet", "#3A2C1E", .25, 0, 0, .5, 0, .5, 5)
-    soil = texrest(x.twoscale(x.soil(((-9, (.66, .53, .34)), (-6.3, (.62, .49, .32)), (-6.0, (.42, .43, .42)), (-3.6, (.36, .37, .36)), (-3.3, (.21, .145, .10)), (-.7, (.18, .125, .085)), (-.35, (.30, .23, .14)), (.5, (.30, .24, .14))), 2.5, 4.5, .8, -9, .5), .37))
+    grass = texrest(x.patchy(x.twoscale(k.tex("leafy_grass", 2.6, tint=(.67, 1.0, .50), bump=.8, spec=.1, sat=.82).copy(), .31), .09, .7, 1.15)); mud = texrest(x.patchy(x.twoscale(k.tex("brown_mud_03", 2.8, tint=(.62, .55, .42), bump=1.2, spec=.3, sat=.8).copy(), .33), .2, .65, 1.15)); mudwet = k.mat("mudwet", "#3A2C1E", .25, 0, 0, .5, 0, .5, 5)
+    soil = texrest(x.twoscale(x.soil(((-9, (.60, .53, .43)), (-6.3, (.56, .49, .39)), (-6.0, (.42, .43, .42)), (-3.6, (.36, .37, .36)), (-3.3, (.21, .165, .13)), (-.7, (.18, .14, .108)), (-.35, (.29, .24, .17)), (.5, (.29, .245, .17))), 2.5, 4.5, .5, -9, .5), .37))
     asph = texrest(x.patchy(k.tex("asphalt_02", 3.0, tint=(.95, .95, .97), bump=.8, spec=.25, sat=.4).copy(), .25, .8, 1.12)); walkm = texrest(k.tex("brushed_concrete", 2.2, tint=(1.7, 1.66, 1.55), bump=.7, spec=.2, sat=.5).copy()); linem, linew = k.mat("linem", "#E9B21A", .6), k.mat("linew", "#ECEAE2", .6); dirtm = k.tex("brown_mud_dry", 1.4, tint=(.70, .50, .37), bump=1.5, spec=.08, sat=.8)
 
     # ================================================================ ground, street, canal, water
@@ -77,7 +80,7 @@ def build(k):
     def pondkey(s): k.key(s, "value", PO0, 0, "SINE"); k.key(s, "value", PO1, 1)
     LAWN = 10.5; g1 = terrain("mudland", xs, ys, 0, mud); vis([g1], [(0, LAWN)]); g2, e = terrain("land", xs, ys, 0, grass, pk); pondkey(e["pond"]); vis([g2], [(LAWN, 1e9)])
     pb = [-13.5 + i * .3 for i in range(28)]; g3, e = terrain("pondbed", pb, [i * .3 for i in range(14)], lambda a, b: .012 if pond(a, b) > .02 else -.05, mud, pk); pondkey(e["pond"]); vis([g3], [(PO0, 1e9)])
-    dep = (0, .2, .45, .8, 1.2, 1.7, 2.3, 3, 3.8, 5, 6.5, 8.5, 11, 16, 26, 45); v = [(a, 0, h0(a, 0) - d) for d in dep for a in xs]; n_ = len(xs); f = [(j * n_ + i, (j + 1) * n_ + i, (j + 1) * n_ + i + 1, j * n_ + i + 1) for j in range(len(dep) - 1) for i in range(n_ - 1)]
+    dep = (0, .2, .45, .8, 1.2, 1.7, 2.3, 3, 3.8, 5, 6.5, 8.5, 11, 16, 26, 45, 80, 130); v = [(a, 0, h0(a, 0) - d) for d in dep for a in xs]; n_ = len(xs); f = [(j * n_ + i, (j + 1) * n_ + i, (j + 1) * n_ + i + 1, j * n_ + i + 1) for j in range(len(dep) - 1) for i in range(n_ - 1)]
     face, e = sinks(rest(k.add("cutface", v, f, soil)), extra=pk); pondkey(e["pond"])
     SX0, SX1 = 15.6, 22.2; yy = [q for q in ys if q <= 92]; mid = (SX0 + SX1) / 2; city = []
     city += [terrain("road", [SX0 + i * (SX1 - SX0) / 8 for i in range(9)], yy, .03, asph)] + [terrain("yline", [mid + s * .13 - .05, mid + s * .13 + .05], yy, .042, linem) for s in (-1, 1)] + [terrain("walk", [a, a + .7, a + 1.4], yy, .12, walkm) for a in (SX0 - 1.5, SX1 + .1)] + [terrain("curb", [a, a + .12], yy, .125, linew) for a in (SX0 - .1, SX1)]
@@ -97,7 +100,7 @@ def build(k):
     w.new(ge.outputs["Position"], nz.inputs["Vector"]); w.new(nz.outputs["Fac"], mr.inputs["Value"]); mr.inputs[1].default_value, mr.inputs[2].default_value, mr.inputs[3].default_value, mr.inputs[4].default_value = .35, .65, .05, .42; w.new(mr.outputs[0], mx.inputs[0]); w.new(tp.outputs[0], mx.inputs[1]); w.new(pr.outputs[0], mx.inputs[2]); w.new(mx.outputs[0], q["Material Output"].inputs[0])
     for t, v_ in ((0, .42), (20.0, .42), (20.6, .78), (21.9, .78), (22.5, 0), (65.7, 0), (66.4, .6), (END, .5)): k.key(mr.inputs[4], "default_value", t, v_, "SINE")
     for t, v_ in ((0, (.018, .085, .13, 1)), (20.0, (.018, .085, .13, 1)), (20.6, (.02, .17, .34, 1)), (60, (.02, .17, .34, 1)), (65, (.02, .11, .21, 1)), (END, (.02, .11, .21, 1))): k.key(pr.inputs["Base Color"], "default_value", t, v_, "SINE")
-    wx = [-14 + i for i in range(37)]; wet = k.add("wet", [(a, -.018, z) for z in (-.08, -3.6) for a in wx], [(i, i + 37, i + 38, i + 1) for i in range(36)], wm); wet.visible_shadow = False
+    wx = [-14 + i for i in range(37)]; wet = k.add("wet", [(a, -.018, -.08) for a in wx] + [(a, -.018, -.12 - 3.48 * sm(-14, -11, a) * sm(22, 16, a)) for a in wx], [(i, i + 37, i + 38, i + 1) for i in range(36)], wm); wet.visible_shadow = False
     wet, e = sinks(wet, extra={"dry": lambda a, b, z, d: (0, 0, -3.45 if z > -1 else 0), "pd": lambda a, b, z, d: (0, 0, -pond(a, 0) if z > -1 else 0)}); pondkey(e["pd"])
     for t, v_ in ((0, 0), (A("Dry"), 0), (A("rot") + .1, 1), (A("stays") - .7, 1), (A("wet") + .25, .03), (END, .03)): k.key(e["dry"], "value", t, v_, "SINE")
     pm = [k.mat(f"plant{i}", c, .75) for i, c in enumerate(("#8A9A45", "#B58A4A", "#6F7F38", "#9A6B3A"))]; brm = k.tex("bark_brown_02", .8, tint=(1.5, 1.2, .9), bump=1.2); rr = random.Random(5); lv_, lf, lm, cen = [], [], [], []
@@ -132,7 +135,7 @@ def build(k):
     DR = A("dirt", 3); vis(ck, [(DR - .15, PO0)]); k.sound("rock", DR - .1); k.sound("rock", DR + .35, -3)
 
     # ================================================================ your house, built in two halves
-    sid = x.island(k.mat("siding", "#7FB9C4", .55, 0, 0, 0, 0, .12, 30), .9, 1.08); trim = k.mat("trim", "#F6F4EE", .45); shut = k.mat("shutter", "#1F4B45", .5); door = k.mat("door", "#B5261E", .35, 0, 0, .5); ins = k.mat("insul", "#E79AA6", .95, 0, 0, 0, 0, .8, 30); plaster = k.mat("plaster", "#EFE3CC", .85); floorm = x.island(k.tex("wood_planks", 1.1, tint=(1.7, 1.15, .7)).copy(), .8, 1.15); shing = x.island(k.tex("grey_roof_tiles", 1.6, tint=(.62, .60, .62), bump=1, sat=.5).copy(), .85, 1.15); slabm = k.tex("brushed_concrete", 2.4, tint=(1.8, 1.75, 1.65), bump=.8, spec=.2, sat=.5)
+    sid = x.island(k.mat("siding", "#9CC0C6", .55, 0, 0, 0, 0, .12, 30), .9, 1.08); trim = k.mat("trim", "#F6F4EE", .45); shut = k.mat("shutter", "#1F4B45", .5); door = k.mat("door", "#B5261E", .35, 0, 0, .5); ins = k.mat("insul", "#E79AA6", .95, 0, 0, 0, 0, .8, 30); plaster = k.mat("plaster", "#EFE3CC", .85); floorm = x.island(k.tex("wood_planks", 1.1, tint=(1.7, 1.15, .7)).copy(), .8, 1.15); shing = x.island(k.tex("grey_roof_tiles", 1.6, tint=(.62, .60, .62), bump=1, sat=.5).copy(), .85, 1.15); slabm = k.tex("brushed_concrete", 2.4, tint=(1.8, 1.75, 1.65), bump=.8, spec=.2, sat=.5)
     HM = [sid, trim, shut, door, glass, ins, plaster, floorm, slabm, red, navy, brick, dark]
     def prism(name, pts, xa, xb, mat):
         """Outline in the YZ plane, extruded along x."""
@@ -261,7 +264,7 @@ def build(k):
     [k.sound("wood", PA + i * .04, -3) for i in range(3)]
 
     # ================================================================ plants, lawn, trees
-    dens = 60 if LITE else 210; bc = bpy.data.collections.new("yardblades"); k.lib.children.link(bc); blade = k.grass_mat("yardblade", "#3F6E1C", "#8FB93C"); [k._blades(bc, 10 + i, 46, .075, .08, blade) for i in range(4)]; under = k.mat("under", "#33451B", .95)
+    dens = 60 if LITE else 210; bc = bpy.data.collections.new("yardblades"); k.lib.children.link(bc); blade = k.grass_mat("yardblade", "#4A6B2C", "#94AE58"); [k._blades(bc, 10 + i, 46, .075, .08, blade) for i in range(4)]; under = k.mat("under", "#33451B", .95)
     def turf(a, b, c, d, t0, t1=1e9, seed=1):
         o = k.add("turf", [(a, c, .012), (b, c, .012), (b, d, .012), (a, d, .012)], [(0, 1, 2, 3)], under); k.scatter(o, bc, dens, (.7, 1.25), seed, keep=False); vis([o], [(t0, t1)])
         for s in STATE: k.key(o, "location", s[0], (0, 0, -s[1] - s[2]), "SINE")
@@ -407,11 +410,11 @@ def build(k):
             o += [k.box((.36, .06, .16), (s * (.95 if bus else .6), -L_ / 2 - .01, .78), lightw, .03), k.box((.3, .06, .16), (s * (.95 if bus else .62), L_ / 2 + .01, .85), lightr, .03)]
             for q in (-1, 1): w = k.cyl(.45 if bus else .33, .24, (s * (1.08 if bus else .8), q * wy, .45 if bus else .33), tire, .04); w.rotation_euler[1] = math.pi / 2; h_ = k.cyl(.22, .26, (s * (1.09 if bus else .81), q * wy, .45 if bus else .33), hub, .02); h_.rotation_euler[1] = math.pi / 2; o += [w, h_]
         x.par(o, g); return g
-    parked = [("#C8261D", 17.0, 14, 0), ("#F1F1EC", 17.0, 22, 0), ("#2F6DB3", 20.9, 11, 180), ("#F2C21B", 20.9, 36, 180), ("#3C7D4B", 17.0, 43, 0), ("#D9782B", 20.9, 62, 180)]
+    parked = [("#C8261D", 16.15, 14, 0), ("#F1F1EC", 16.15, 22, 0), ("#2F6DB3", 21.65, 11, 180), ("#F2C21B", 21.65, 36, 180), ("#3C7D4B", 16.15, 43, 0), ("#D9782B", 21.65, 62, 180)]
     for c, a, b, r_ in parked: g = car(c, "car"); g.location = (a, b, 0); g.rotation_euler[2] = RAD(r_); ride(g, off=.03); vis([g], [(LAWN, 1e9)])
     def driving(c, kind, lane, y0, v_, t0, t1):
         g = car(c, kind); g.rotation_euler[2] = 0 if v_ < 0 else math.pi; bake(g, "location", lambda t: (lane, y0 + v_ * (t - t0), gz(lane, y0 + v_ * (t - t0), t) + .03), t0=t0 - .1, t1=t1); vis([g], [(t0, t1)])
-    driving("#F2C21B", "bus", 17.4, 60, -9, 36.0, 41.6); driving("#7FB6C9", "car", 20.4, 6, 8, 36.2, 41.6); driving("#C8261D", "car", 17.4, 70, -9, 56.5, 63); driving("#2B2F36", "car", 20.4, 5, 8, 57.5, 64.5); driving("#F1F1EC", "car", 20.4, 4, 7, 71.8, 80); driving("#2F6DB3", "car", 17.4, 60, -8, 72, 78.5)
+    driving("#F2C21B", "bus", 18.05, 60, -9, 36.0, 41.6); driving("#7FB6C9", "car", 20.1, 6, 8, 36.2, 41.6); driving("#C8261D", "car", 17.95, 70, -9, 56.5, 63); driving("#2B2F36", "car", 19.9, 5, 8, 57.5, 64.5)
     def wheel(r, w, parent, loc):
         e = x.empty("wheel", loc, parent); o = [k.cyl(r, w, (0, 0, 0), black, .05, 40), k.cyl(r * .58, w + .02, (0, 0, 0), steel, .02, 28), k.cyl(r * .2, w + .1, (0, 0, 0), chrome, .02, 16)]
         for q in o: q.rotation_euler[0] = math.pi / 2
@@ -657,11 +660,11 @@ def build(k):
     stand(68.71, body=(24, 0), head=(28, 0), armR=(-10, -30), armL=(-10, 30)); P_(69.9, .25, **{**REST, "armR": (-25, -60), "armL": (-25, 60), "elbowR": -50, "elbowL": -50, "head": (0, 25)}); P_(70.8, .2, **{**REST, "head": (30, 0), "body": (18, 0)}); P_(71.4, .15, **{**REST, "armR": (-80, -10)}); stand(71.86, **CH); x.wave(J, 72.1, 24, .3)
 
     # ================================================================ camera: one calm flight, about 30 views a minute
-    tubaim = lambda t: tubp(t) + V((-.5, 0, .35)); rel = lambda fn, t, o: tuple(fn(t) + V(o)); lk = lambda t: V((44.5, 30 + 42 * sm(51.9, 53.3, t), -.4))
+    tubaim = lambda t: tubp(t) + V((-.5, 0, .35)); rel = lambda fn, t, o: tuple(fn(t) + V(o)); lk = lambda t: V((44.5, 30 + 17 * sm(51.9, 53.6, t), -.4))
     k.fly([
         (0, (1.3, -2.7, 2.35), (1.45, 2.2, 1.45), 22, "cut"), (.65, (-4.6, -11.2, 4.4), (0, 3.0, 2.1), 25, 1.2), (2.7, (3.4, -7.8, 2.7), (.1, 1.2, 2.5), 25, 1.0), (3.95, (1.3, -6.4, 1.1), (0, 1, 1.6), 23, 1.0), (5.3, (-1.6, -10.8, 3.0), (0, 2, 3.1), 24, 1.0), (6.85, (4.6, -11.5, 2.6), (.3, 0, 1.9), 25, 1.0),
-        (8.45, (2.6, -7.4, -3.0), (.3, 0, -3.7), 25, 1.2), (9.95, (-5.4, -13.0, 3.2), (0, 2, 1.7), 25, 1.2), (11.35, (-7.4, -4.4, 1.9), (-4.7, 1.5, 1.2), 26, 1.1), (13.0, (-8.2, -7.6, .5), (-4.8, .6, -.2), 25, 1.1), (15.0, (6.4, -8.2, -.6), (9.0, 3.4, .9), 23, 1.3), (17.15, (-7.6, -5.4, -1.5), (-8.4, 0, -1.9), 25, 1.3), (19.2, (-9.3, -2.1, -1.8), (-9.0, 0, -1.9), 26, 1.1),
-        (21.1, (-8.0, -4.0, -1.7), (-8.6, 0, -1.9), 25, 1.1), (22.7, (-6.0, -6.6, .7), (-7.7, .8, -.65), 25, 1.2), (24.95, (-2.4, -12.5, 1.8), (-.6, 1, -.1), 25, 1.1), (26.5, (12.8, -10.5, 2.6), (8.2, 1, -.1), 24, 1.3), (28.25, (-4.3, -3.7, 1.1), (-5.8, .9, .75), 26, 1.0), (29.65, (4.3, -5.2, -.3), (2.8, .3, -.75), 25, 1.2), (32.3, (7.6, -4.8, .1), (5.6, .8, -.2), 25, 1.0), (33.75, (3.4, -3.9, -.7), (2.6, 0, -.8), 25, 1.1),
-        (35.75, (5, -31, 24), (-8, 20, -2), 23, 1.6), (37.95, (-3.4, -15.5, 3.4), (-3.4, 4, -.6), 24, 1.5), (39.65, (-20, -21, 5.6), (-45, 9, 3.8), 23, 1.4), (41.55, (3, -16, 3.5), (4, 10, -1.8), 24, 1.3), (42.95, rel(tubaim, 44.05, (1.9, -4.9, 1.5)), tubaim, 25, 1.1, 3), (44.75, (22.5, -13.5, 2.6), (31.5, 3.5, .5), 23, 1.3), (46.25, (20.4, -7.4, -.4), (25.4, 2.4, -.3), 23, 1.1), (47.8, (28.0, -6.6, 2.4), (32.0, 3.6, .5), 24, 1.2),
-        (49.6, (36.6, -5.4, 4.0), (37.4, 3.6, 1.3), 24, 1.2), (50.85, (48.4, -7.5, 4.4), (44.2, 3.6, .6), 24, 1.1), (51.95, (46.5, 2, 11.5), lk, 24, 1.3), (53.0, (21.6, -5.6, -1.4), (17.9, 3.4, -2.7), 25, (1.3, 6)), (54.85, (8.6, -5.4, -3.4), (9.6, 0, -4.4), 25, 1.2), (56.45, (-3, -15.5, 1.6), (2, 3, -1.5), 24, 1.3), (58.2, (19.5, -18, 9.5), (32, 8, 1.0), 24, 1.4),
-        (60.25, (19.6, -4.4, -2.3), (21.0, 1.2, -3.1), 26, 1.3), (62.95, (-5.8, -8.6, -.4), (-8.9, 1, -3.6), 25, 1.4), (64.85, (-7.0, -6.2, -3.0), (-9.3, .8, -4.3), 25, 1.1), (66.05, (-6.6, -6.4, -5.0), (-7.6, 0, -5.4), 25, 1.0), (67.3, (-1.2, -14.5, -.6), (-1.6, 2, -3), 25, 1.3), (69.0, (9.4, -7.2, -1.4), (5.3, 1.0, -2.9), 25, 1.3), (71.75, (27, -46, 26), (-3, 32, 1), 25, 1.7), (74.45, (17, -36, 13), (0, 26, 1), 25, 1.5), (76.8, (30, -14, 5.5), (35, 6, .2), 24, 1.4), (78.0, (38, -66, 38), (0, 34, 1), 26, 1.6)])
+        (8.45, (2.6, -7.4, -3.0), (.3, 0, -3.7), 25, 1.2), (9.95, (-5.4, -13.0, 3.2), (0, 2, 2.2), 25, 1.2), (11.35, (-7.4, -4.4, 1.9), (-4.7, 1.5, 1.2), 26, 1.1), (13.0, (-8.2, -7.6, .5), (-4.8, .6, -.2), 25, 1.1), (15.0, (6.4, -8.2, -.6), (9.0, 3.4, .9), 23, 1.3), (17.1, (-7.6, -5.4, -1.4), (-8.4, 0, -1.7), 25, 1.4), (19.2, (-9.3, -2.1, -1.8), (-9.0, 0, -1.9), 26, 1.1),
+        (21.1, (-8.0, -4.0, -1.7), (-8.6, 0, -1.9), 25, 1.1), (22.7, (-6.0, -6.6, .7), (-7.7, .8, -.65), 25, 1.2), (24.95, (-2.4, -12.5, 1.8), (-.6, 1, .6), 25, 1.1), (26.4, (9.0, -12.0, 2.8), (6.8, 1, .5), 24, 1.3), (28.1, (-3.6, -4.4, 1.2), (-5.7, .9, .8), 26, 1.3), (29.65, (4.3, -5.2, -.3), (2.8, .3, -.75), 25, 1.2), (32.3, (7.6, -4.8, .1), (5.6, .8, -.2), 25, 1.0), (33.75, (3.4, -3.9, -.7), (2.6, 0, -.8), 25, 1.1),
+        (35.55, (3, -29, 24), (-8, 26, 0), 23, 1.45), (37.8, (-4.4, -16.0, 3.6), (-3.8, 4, .2), 24, 1.1), (39.2, (-20, -21, 5.8), (-45, 9, 4.8), 23, 1.15), (41.3, (2, -16.5, 3.8), (3.4, 10, -.8), 24, 1.5), (42.95, rel(tubaim, 44.05, (1.9, -4.9, 1.5)), tubaim, 25, 1.1, 3), (44.75, (22.5, -13.5, 2.6), (31.5, 3.5, 1.2), 23, 1.3), (46.25, (20.4, -7.4, -.4), (25.4, 2.4, .2), 23, 1.1), (47.8, (28.0, -6.6, 2.4), (32.0, 3.6, 1.1), 24, 1.2),
+        (49.6, (36.6, -5.4, 4.0), (37.4, 3.6, 1.9), 24, 1.2), (50.85, (48.4, -7.5, 4.4), (44.2, 3.6, .6), 24, 1.1), (51.95, (46.5, 2, 11.5), lk, 24, 1.3), (53.0, (21.6, -5.6, -1.4), (17.9, 3.4, -2.3), 25, (1.4, 6)), (54.85, (8.6, -5.4, -3.4), (9.6, 0, -4.4), 25, 1.2), (56.45, (-3, -15.5, 1.6), (2, 3, -.7), 24, 1.3), (58.2, (19.5, -18, 9.5), (32, 8, 2.0), 24, 1.4),
+        (60.25, (19.6, -4.4, -2.3), (21.0, 1.2, -2.8), 26, 1.3), (62.75, (-5.8, -8.6, -.4), (-8.9, 1, -3.4), 25, 1.5), (64.85, (-7.0, -6.2, -3.0), (-9.3, .8, -4.3), 25, 1.1), (66.05, (-6.6, -6.4, -5.0), (-7.6, 0, -5.4), 25, 1.0), (67.3, (-1.2, -14.5, -.6), (-1.6, 2, -2.0), 25, 1.3), (69.0, (9.4, -7.2, -1.4), (5.3, 1.0, -2.4), 25, 1.3), (71.75, (24, -27, 27), (-3, 32, 2), 24, 1.7), (74.45, (15, -25, 15), (0, 27, .5), 24, 1.5), (76.3, (29, -13, 5.5), (33.5, 6, .6), 24, 1.1), (78.1, (33, -40, 42), (0, 34, 1), 25, 1.6)])
