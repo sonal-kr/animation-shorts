@@ -364,20 +364,23 @@ class Kit:
                 put(end, drift, a, lens, "CONSTANT" if nxt[4] == "cut" else "QUART")
     def fly(k, items, orbit=6.0, push=.05):
         """The reference camera: one flight that never stops. Use this for every new short; `shots` is only for the first six.
-        [(t, position, look_at, lens_mm, how, turn)]  how = 'sweep' (0.8 s curved travel) | 'whip' (0.4 s) | 'cut' | seconds of travel.
+        [(t, position, look_at, lens_mm, how, turn)]  how = 'sweep' (0.8 s curved travel) | 'whip' (0.4 s) | 'cut' | seconds of travel | (seconds, height) = over a wall: rise to that height first, cross, then drop.
         Between moves the camera keeps circling the subject (`orbit` degrees a second, already turning towards the next view) and moving in or out.
         turn (optional) = own degrees a second for that shot, minus for the other way. look_at may be a function of t, to fly along with a moving thing.
         It flies in an arc round the subject: check a frame in the middle of each travel for walls and ground."""
         S = []
         for it in items:
             t, p, a, lens, how, turn = (*it, *("sweep", None)[len(it) - 4:]) if len(it) < 6 else it
-            aim = a if callable(a) else (lambda _, a=Vector(a): a); T = {"sweep": .8, "whip": .4, "cut": 0}.get(how, how); o = Vector(p) - Vector(aim(t + T))
-            S.append(dict(t=t, T=T, aim=aim, lens=lens, turn=turn, az=math.atan2(o.y, o.x), el=math.atan2(o.z, math.hypot(o.x, o.y)), r=o.length))
+            aim = a if callable(a) else (lambda _, a=Vector(a): a); how, top = how if isinstance(how, tuple) else (how, None); T = {"sweep": .8, "whip": .4, "cut": 0}.get(how, how); o = Vector(p) - Vector(aim(t + T))
+            S.append(dict(t=t, T=T, top=top, aim=aim, lens=lens, turn=turn, az=math.atan2(o.y, o.x), el=math.atan2(o.z, math.hypot(o.x, o.y)), r=o.length))
         S[0]["T"] = 0; wrap = lambda x: (x + math.pi) % (2 * math.pi) - math.pi; way = 1
         for a, b in zip(S, S[1:] + [None]):
             if b and b["T"] and abs(wrap(b["az"] - a["az"])) > .05: way = math.copysign(1, wrap(b["az"] - a["az"]))
             if a["turn"] is None: a["turn"] = way * orbit
             a["push"] = push if b and b["T"] and b["r"] > a["r"] * 1.15 else -push
+        def place(c):
+            az, el, r, a = c[:4]; return a + Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el))) * r
+        ease = lambda q: (lambda q: q * q * q * (q * (q * 6 - 15) + 10))(min(1, max(0, q)))
         def pose(s, t):
             h = t - s["t"] - s["T"]; lim = math.radians(40)
             return s["az"] + lim * math.tanh(math.radians(s["turn"]) * h / lim), s["el"], s["r"] * math.exp(.45 * math.tanh(s["push"] * h / .45)), Vector(s["aim"](t)), s["lens"]
@@ -385,12 +388,16 @@ class Kit:
         for f in range(1, math.ceil(k.f(end)) + 1):
             t = (f - 1) / k.fps
             while i + 1 < len(S) and t >= S[i + 1]["t"] - 1e-6: i += 1
-            c = pose(S[i], t); s = S[i]
+            c = pose(S[i], t); s = S[i]; pos = None
             if i and s["T"] and t < s["t"] + s["T"]:
-                q = (t - s["t"]) / s["T"]; e = q * q * q * (q * (q * 6 - 15) + 10); b = pose(S[i - 1], t)
+                q = (t - s["t"]) / s["T"]; e = ease(q); b = pose(S[i - 1], t)
+                if s["top"] is not None:
+                    A_, B_ = place(b), place(c); low, dive = A_.z < s["top"], B_.z < s["top"]; q0, q1 = .3 * low, 1 - .3 * dive; pos = A_.lerp(B_, ease((q - q0) / (q1 - q0)))
+                    pos.z = max(A_.z, s["top"]) + (max(B_.z, s["top"]) - max(A_.z, s["top"])) * e
+                    if low: pos.z = A_.z + (pos.z - A_.z) * ease(q / .5)
+                    if dive: pos.z = B_.z + (pos.z - B_.z) * ease((1 - q) / .5)
                 c = (b[0] + wrap(c[0] - b[0]) * e, b[1] + (c[1] - b[1]) * e, b[2] * (c[2] / b[2]) ** e, b[3].lerp(c[3], e), b[4] + (c[4] - b[4]) * e)
-            az, el, r, a, lens = c; pos = a + Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el))) * r
-            P.append((f, i, pos, a, lens))
+            P.append((f, i, pos or place(c), c[3], c[4]))
         def bake(o, path, rows):
             n = len(rows[0]); o.keyframe_insert(path, frame=1); act = o.animation_data.action
             curves = sorted((c for b in k.bags(act) if b.slot_handle == o.animation_data.action_slot.handle for c in b.fcurves if c.data_path == path), key=lambda c: c.array_index)
