@@ -11,6 +11,7 @@ LITE = bool(os.environ.get("LITE"))           # quick looks on the small PC: few
 
 def build(k):
     x = Extras(k); A = k.at; R = random.Random(11); V = Vector; tr = x.track; vis = x.vis; S = k.s.collection.objects; END = x.END
+    k.grade = ("AgX - Medium High Contrast", .30)
     WIN, SPR, MOD = 37.5, 43.75, A("years") - .75   # winter, spring, today
     def smooth(a, b, v): u = max(0, min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u)
 
@@ -274,7 +275,7 @@ def build(k):
             if i == 4 and 4.35 < t < tK: q.y -= .35 * smooth(4.4, 4.6, t)
             return q, rot
         x.bake(o, "location", lambda t, f=pose_: tuple(f(t)[0]), t1=8.8); x.bake(o, "rotation_euler", lambda t, f=pose_: tuple(f(t)[1]), t1=8.8); vis([o], [(max(0, t0 - .34) if t0 else 0, 8.8)])
-        if t0: k.sound("thud", t0, 1); k.dust(t0, (p[0], p[1], p[2] - .5), 1.5); splash(t0 + .02, (p[0] * 1.4, -1.6, 0), .7, 6, sound=False)
+        if t0: k.sound("thud", t0, 1); k.dust(t0, (p[0], p[1], p[2] - .5), .8, n=16); splash(t0 + .02, (p[0] * 1.4, -1.6, 0), .7, 6, sound=False)
         if i > 3:
             a, bb, cc = -4.9, vel.z, pose_(tK)[0].z; tw = (-bb - math.sqrt(max(0, bb * bb - 4 * a * cc))) / (2 * a) if cc > 0 else .05; q = pose_(tK + tw)[0]; splash(tK + tw, (q.x, q.y, .3), 1.5 + .5 * up, 13, sound=i % 3 == 0)
     x.flash(stackflash, A("stones"), A("stones", end=True)); hero = block((2.3, 1.7, 1.4), 33); hx = lambda t: (2.7, -3.4, .9 - 7.5 * t - 2 * t * t if t < .5 else -4); x.bake(hero, "location", hx, t1=1.2); x.bake(hero, "rotation_euler", lambda t: (.3 + t * 2, .2 + t, .4), t1=1.2); vis([hero], [(0, .8)])
@@ -477,7 +478,7 @@ def build(k):
     while y < 37: t = when(y) + R.uniform(0, .05); o = k.box((6.7 + R.uniform(-.15, .15), .46, .11), (R.uniform(-.05, .05), y, DZ + .07), roadm, .015); x.fall(o, t, R.uniform(3, 5), .28, .04); vis([o], [(t - .28, MOD)]); y += .485; i += 1; [k.sound("wood", t, -6) for _ in (1,) if i % 9 == 0]
     rail = [];
     for s in (-1, 1):
-        for a, b_ in zip(edges, edges[1:]): t = when(b_) + .12; o = x.beams("rail", [((s * 3.15, a + (b_ - a) * q / 5, DZ), (s * 3.15, a + (b_ - a) * q / 5, DZ + 1.15), .15) for q in range(6)] + [((s * 3.15, a, DZ + h), (s * 3.15, b_, DZ + h), .1, .13) for h in (.55, 1.1)], beam, .01); x.fall(o, t, 3, .26); vis([o], [(t - .26, MOD)])
+        for a, b_ in zip(edges, edges[1:]): t = when(b_) + .12; o = x.beams("rail", [((s * 3.15, a + (b_ - a) * q / 5, DZ), (s * 3.15, a + (b_ - a) * q / 5, DZ + 1.15), .15) for q in range(5)] + [((s * 3.15, a, DZ + h), (s * 3.15, b_, DZ + h), .1, .13) for h in (.55, 1.1)], beam, .01); x.fall(o, t, 3, .26); vis([o], [(t - .26, MOD)])
     x.flash(roadm, A("road") + .02, A("road", end=True) - .02)
     # one plank that is far too short
     o = k.box((.5, 5.2, .1), (0, 0, 0), plank, .012); tp0 = 45.35; x.bake(o, "location", lambda t: (-.6, -1.2 - 2.6 * smooth(tp0, tp0 + .45, t) - 1.2 * max(0, t - tp0 - .45), TOP + .08 - (4.9 * max(0, t - tp0 - .5) ** 2)), t0=44, t1=47); x.bake(o, "rotation_euler", lambda t: (1.6 * max(0, t - tp0 - .42) ** 1.3, 0, 0), t0=44, t1=47); vis([o], [(44.2, tp0 + 1.55)]); splash(tp0 + 1.5, (-.6, -6.2, .1), 1.5, 14)
@@ -574,7 +575,7 @@ def build(k):
     # ================================================================ camera: one flight
     dy = lambda t: V((0, max(-30, min(30, along(t) - 3)), DZ)); sf = lambda t: surf(max(t, land_t)) + V((.4, 0, 1.2)) if t > land_t else Bpos(t)[0] + V((0, 0, 1)); tka = lambda t: trunk_at(min(t, tK)) + V((3.0, 0, .9)); fa = lambda t: heroF(min(t, tI)) + V((2.5, 0, .7)); rel = lambda fn, t, o: tuple(fn(t) + V(o))
     k.fly([
-        (0, (4.6, -8.0, 1.0), (.5, -.3, 2.3), 25, "cut", -20), (.42, (-5.2, -6.6, 1.0), (0, 0, 2.9), 25, .75), (1.42, (-13, -13, 12), (1, 3, .5), 26, .75), (2.45, (3.4, -5.4, 7.4), (0, 0, 3.8), 26, .5), (3.2, (-3.6, -4.4, 5.3), (.1, 0, 4.4), 26, .55, 24),
+        (0, (4.6, -8.0, 1.0), (.5, -.3, 2.3), 25, "cut", -20), (.42, (-5.2, -6.6, 1.0), (0, 0, 2.9), 25, .75), (1.42, (-7.5, -9.5, 8.2), (.4, 1.0, 1.0), 25, .7, -14), (2.45, (3.4, -5.4, 7.4), (0, 0, 3.8), 26, .5), (3.2, (-3.6, -4.4, 5.3), (.1, 0, 4.4), 26, .55, 24),
         (3.98, (-4.9, -6.0, .75), (-.2, 0, 1.4), 26, .45), (4.72, (8.6, -6.6, 1.3), (.6, 0, 2.7), 26, .55), (5.12, rel(tka, 5.5, (-5.6, -2.0, 1.7)), tka, 26, .38, 0), (tK - .1, (5.4, -10.4, 2.6), (1.6, -.6, 1.9), 25, .3, 14), (6.35, rel(sf, 6.85, (3.4, -5.6, 1.5)), sf, 27, .5, 16),
         (7.1, (9.5, -9.0, 3.2), (.6, -.8, .7), 25, .65), (8.0, (-6.2, -7.0, 1.7), (-2.6, -3.4, 1.0), 26, .6, 9), (8.9, (-2.5, -9.5, 13.5), (0, 0, -.4), 27, .7), (9.75, (3.9, 1.9, .75), (-1.5, .1, -.7), 23, .6, 7), (11.0, (-12.5, -11, 7.5), (0, 0, .2), 27, .85),
         (12.4, (11.5, -9.5, 2.6), (.5, -.6, .8), 25, .85), (13.75, (3.5, -9.2, 4.4), (.6, -4.2, .8), 26, .7), (14.75, (-4.4, -7.7, 5.0), (-1.1, -4.25, .9), 26, .7, 10), (16.6, (13.5, -13.5, 8.6), (0, 0, .2), 28, .8, 9),
