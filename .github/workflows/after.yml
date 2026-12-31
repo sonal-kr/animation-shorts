@@ -1,0 +1,17 @@
+# One waiting final: when AFTER has finished well, start NEXT. Works with the PC off. Skips if NEXT was already started.
+name: after
+on:
+  workflow_run:
+    workflows: [render]
+    types: [completed]
+permissions: { actions: write }
+jobs:
+  start:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.display_title == 'backyard-pool full'
+    runs-on: ubuntu-24.04
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", NEXT: can-opener, LAST: "2412" }
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/render.yml/runs?per_page=100" --jq "[.workflow_runs[]|select(.display_title==\"$NEXT full\")]|length")
+          if [ "$n" != 0 ]; then echo "$NEXT was already started"; exit 0; fi
+          gh workflow run render.yml -R "$GITHUB_REPOSITORY" --ref main -f video="$NEXT" -f mode=full -f frames="$LAST" -f samples=64 -f percent=100 -f fps=30 -f machines=20 -f pieces=160
