@@ -1,12 +1,12 @@
 # One waiting final: starts NEXT as soon as the last piece of run RUN has started, so NEXT takes every machine that comes free. Works with the PC off.
-# The PC (videos/<NEXT>/wait.sh) looks every 4 minutes and normally comes first; this waits 8 minutes after the last piece started, so the two never start it twice.
+# This is the only starter: do not run a wait.sh on the PC as well. While all 20 machines are busy a check waits in line, so it runs the moment a machine comes free.
 # Switches itself off once NEXT has been started: gh workflow enable after.yml before using it for another short.
 name: after
 on:
   workflow_run:
     workflows: [render]
     types: [completed]
-  schedule: [{ cron: "7,22,37,52 * * * *" }]
+  schedule: [{ cron: "*/5 * * * *" }]
   workflow_dispatch:
 permissions: { actions: write }
 concurrency: after
@@ -25,10 +25,9 @@ jobs:
           st=$(gh api "$R/runs/$RUN" --jq .status)
           gh api --paginate "$R/runs/$RUN/jobs?per_page=100" --jq '.jobs[]|select(.name|startswith("render"))|[.status,(.started_at//"")]|@tsv' > jobs.txt
           all=$(wc -l < jobs.txt); waiting=$(awk -F'\t' '$1!="completed" && $1!="in_progress"' jobs.txt | wc -l)
-          newest=$(awk -F'\t' '$1=="completed" || $1=="in_progress" {print $2}' jobs.txt | sort | tail -1); age=$(( $(date +%s) - $(date -d "${newest:-now}" +%s) ))
-          echo "run $RUN: $st, $all pieces, $waiting still waiting, newest started $age s ago"
+          echo "run $RUN: $st, $all pieces, $waiting still waiting"
           if [ "$st" != completed ]; then
-            if [ "$all" -le 100 ] || [ "$waiting" != 0 ] || [ "$age" -lt 480 ]; then echo "not yet"; exit 0; fi
+            if [ "$all" -le 100 ] || [ "$waiting" != 0 ]; then echo "not yet"; exit 0; fi
           fi
           gh workflow run render.yml -R "$GITHUB_REPOSITORY" --ref main -f video="$NEXT" -f mode=full -f frames="$LAST" -f samples=64 -f percent=100 -f fps=30 -f machines=20 -f pieces=160
           echo "started $NEXT"
