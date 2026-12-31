@@ -1,12 +1,13 @@
 # One waiting final: starts NEXT as soon as the last piece of run RUN has started, so NEXT takes every machine that comes free. Works with the PC off.
 # This is the only starter: do not run a wait.sh on the PC as well. While all 20 machines are busy a check waits in line, so it runs the moment a machine comes free.
+# Every check orders the next one. The environment "pause" (repository settings) holds it for 3 minutes without using a machine. GitHub's own timer (schedule) is late or silent, it is only a second chance.
 # Switches itself off once NEXT has been started: gh workflow enable after.yml before using it for another short.
 name: after
 on:
   workflow_run:
     workflows: [render]
     types: [completed]
-  schedule: [{ cron: "*/5 * * * *" }]
+  schedule: [{ cron: "*/20 * * * *" }]
   workflow_dispatch:
 permissions: { actions: write }
 concurrency: after
@@ -14,14 +15,16 @@ jobs:
   start:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    environment: pause
     steps:
-      - env: { GH_TOKEN: "${{ github.token }}", RUN: "52997298736", NEXT: elevator-cable, LAST: "2429" }
+      - id: check
+        env: { GH_TOKEN: "${{ github.token }}", RUN: "52997298736", NEXT: elevator-cable, LAST: "2429" }
         shell: bash
         run: |
           set -euo pipefail
           R="repos/$GITHUB_REPOSITORY/actions"
           started() { gh api "$R/workflows/render.yml/runs?per_page=100" --jq "[.workflow_runs[]|select(.display_title==\"$NEXT full\")]|length"; }
-          if [ "$(started)" != 0 ]; then echo "$NEXT was already started"; gh api -X PUT "$R/workflows/after.yml/disable"; exit 0; fi
+          if [ "$(started)" != 0 ]; then echo "$NEXT was already started"; echo "done=yes" >> "$GITHUB_OUTPUT"; gh api -X PUT "$R/workflows/after.yml/disable"; exit 0; fi
           st=$(gh api "$R/runs/$RUN" --jq .status)
           gh api --paginate "$R/runs/$RUN/jobs?per_page=100" --jq '.jobs[]|select(.name|startswith("render"))|[.status,(.started_at//"")]|@tsv' > jobs.txt
           all=$(wc -l < jobs.txt); waiting=$(awk -F'\t' '$1!="completed" && $1!="in_progress"' jobs.txt | wc -l)
@@ -30,4 +33,10 @@ jobs:
             if [ "$all" -le 100 ] || [ "$waiting" != 0 ]; then echo "not yet"; exit 0; fi
           fi
           gh workflow run render.yml -R "$GITHUB_REPOSITORY" --ref main -f video="$NEXT" -f mode=full -f frames="$LAST" -f samples=64 -f percent=100 -f fps=30 -f machines=20 -f pieces=160
-          echo "started $NEXT"
+          echo "started $NEXT"; echo "done=yes" >> "$GITHUB_OUTPUT"
+      - name: Order the next check
+        if: always() && steps.check.outputs.done != 'yes'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        shell: bash
+        run: |
+          for try in 1 2 3 4 5; do gh workflow run after.yml -R "$GITHUB_REPOSITORY" --ref main && exit 0; sleep 10; done; exit 1
