@@ -18,7 +18,7 @@ jobs:
     environment: pause
     steps:
       - id: check
-        env: { GH_TOKEN: "${{ github.token }}", RUN: "52997298736", NEXT: elevator-cable, LAST: "2429" }
+        env: { GH_TOKEN: "${{ github.token }}", RUN: "53067740755", NEXT: niagara-falls, LAST: "2494" }
         shell: bash
         run: |
           set -euo pipefail
