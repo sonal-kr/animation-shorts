@@ -85,7 +85,7 @@ def build(k):
     def swapin(m, other, keys):
         """Blend a whole material into another one over time."""
         nt = m.node_tree; out = nt.nodes["Material Output"]; src = out.inputs[0].links[0].from_socket; g = nt.nodes.new("ShaderNodeMixShader"); b2 = nt.nodes.new("ShaderNodeBsdfPrincipled"); geo = nt.nodes.new("ShaderNodeNewGeometry"); c, r, h = sockets(nt, "worn_rock_natural_01", 5, geo.outputs["Position"])
-        s1 = nz(nt, geo.outputs["Position"], 1.0, 5, (.10, .10, 2.6)); nt.links.new(mix(nt, .5, mix(nt, 1.0, c, (1.0, .88, .76), "MULTIPLY"), mix(nt, rng(nt, s1, .36, .62), (.20, .165, .135), (.42, .36, .30))), b2.inputs["Base Color"]); b2.inputs["Roughness"].default_value = .95; bump(nt, b2, s1, 1, .25)
+        s1 = nz(nt, geo.outputs["Position"], 1.0, 5, (.10, .10, 2.6)); nt.links.new(mix(nt, .5, mix(nt, 1.0, grey(nt, c), (1.0, .97, .93), "MULTIPLY"), mix(nt, rng(nt, s1, .36, .62), (.17, .16, .15), (.38, .36, .335))), b2.inputs["Base Color"]); b2.inputs["Roughness"].default_value = .95; bump(nt, b2, s1, 1, .25)
         nt.links.new(src, g.inputs[1]); nt.links.new(b2.outputs[0], g.inputs[2]); nt.links.new(g.outputs[0], out.inputs[0]); [k.key(g.inputs[0], "default_value", t, v, "SINE") for t, v in keys]
     TD = A("dry"); swapin(shale, pale, ((0, 0), (TD - .05, 0), (A("out", 1), .85), (A("sprinklers") + .2, .85), (A("sprinklers") + 1.6, 0), (END, 0)))
     boulder = wetness(solid("boulder", "cliff_side", 4.5, (.95, 1.0, 1.0), .62, 1.25, .30)); blockm = wetness(solid("blockm", "cliff_side", 7, (1.05, 1.09, 1.09), .75, 1.2, .35)); damrock = solid("damrock", "worn_rock_natural_01", 2.6, (.66, .62, .58), .5, 1.25, .12)
@@ -624,11 +624,11 @@ def build(k):
     k.pose(J, 65.9, .1, armR=(-60, -20), elbowR=-60, armL=(-60, 20), elbowL=-60); k.walk(J, 66.1, 67.5, (3.4, -20.6, PAD), (4.6, -27.0, PAD), .38)
     st(67.62, (4.0, DY - .8, TOP_ + .05), 10, head=(0, -30)); k.pose(J, 68.6, .25, **x.HEAD); k.pose(J, 69.9, .25, armR=(-100, -50), elbowR=0, armL=(0, 9), elbowL=0); k.walk(J, BRK, BRK + 1.35, (2.0, DY - .5, TOP_ + .05), (-13, DY + .2, TOP_ + .05), .5)
     st(74.0, (8.4, -28.2, PAD), 15, **x.CHEER); [k.pose(J, 74.3 + i * .35, .3, armR=(-165, -36 if i % 2 else -10), armL=(-165, 36 if i % 2 else 10), kneeL=35 if i % 2 else 0, legL=-30 if i % 2 else 0) for i in range(6)]
-    st(76.5, g_(CXX + 4.8, 2.6), 20, armR=(-100, 20), elbowR=-20); st(79.5, (4.9, -20.9, PAD), 168, armR=(-30, -9)); k.pose(J, NT - .25, .3, armR=(-95, -6), elbowR=0, body=(14, 0)); k.pose(J, A("touching") + .25, .1, armR=(-150, -50), elbowR=-60, body=(-14, 0)); k.pose(J, 81.9, .25, **x.CHEER)
+    st(76.5, g_(CXX + 4.8, 2.6), 20, armR=(-100, 20), elbowR=-20); st(79.5, (4.9, -20.9, PAD), 168, armR=(-30, -9)); k.pose(J, NT - .25, .3, armR=(-95, -6), elbowR=0, body=(14, 0)); k.pose(J, A("touching") - .06, .1, armR=(-150, -50), elbowR=-60, body=(-14, 0)); k.pose(J, 81.9, .25, **x.CHEER)
     # water from the can
-    sp0 = V((WX - .05, lip(WX) - .80, H(WX, .75) + 1.22)); sgw = []
+    sp0 = V((WX - .05, lip(WX) - .74, H(WX, .75) + 1.36)); sgw = []
     for q in range(34):
-        h_ = sp0 + V((.05 * math.cos(q), 0, .05 * math.sin(q))); pr = h_; v0 = V((.55 * math.cos(q * 2.4) * hs(q), -1.6 + .5 * math.sin(q * 2.4) * hs(q, 2), .5))
+        h_ = sp0 + V((.05 * math.cos(q), 0, .05 * math.sin(q))); pr = h_; v0 = V((.55 * math.cos(q * 2.4) * hs(q), -2.5 + .6 * math.sin(q * 2.4) * hs(q, 2), .7))
         for w in range(1, 13): tt_ = w * .08; nw = h_ + v0 * tt_ + V((0, 0, -4.9 * tt_ * tt_)); sgw.append((tuple(pr), tuple(nw), .016)); pr = nw
     cw_ = beams("canwater", sgw, jet); cw_.visible_shadow = False; vis([cw_], [(33.4, 35.25)]); k.sound("splash", WT, -5); k.sound("drip", WT + .2, 2)
 
@@ -638,9 +638,8 @@ def build(k):
         (0.85, (-6.0, -32.0, -18.6), (4.6, -22.5, -20.4), 25, 1.3, 27),
         (2.3, (10.5, -32.0, -16.4), (4.8, -22.5, -20.4), 26, 1.2, 14),
         (3.75, (13.5, -16.0, -6.0), (3.6, -3.0, -3.8), 24, .95, -5),
-        (4.5, (11.5, -36.0, -18.0), lambda t: chpos(min(t, HIT + .1)) + V((0, 0, .6)), 24, .92, 5),
-        (5.85, (-4.0, -33.5, -18.6), (4.0, -23.5, -21.4), 27, .85, 5),
-        (6.3, (-56.0, -12.5, 4.8), (-49.6, 2.2, 1.3), 24, .95, -4),
+        (4.5, (10.5, -35.0, -17.8), lambda t: chpos(min(t, HIT + .1)) + V((0, 0, .6)) - V((.6, 0, 1.3)) * smooth(HIT, HIT + .7, t), 24, .92, 5),
+        (6.3, (-56.0, -12.5, 4.8), (-49.6, 2.2, 1.3), 24, 1.1, -4),
         (7.85, (-45.0, -21.0, -.5), (-43.5, 1.0, -2.2), 24, .9, -4),
         (8.7, (-52.0, 8.0, 21.0), (-22.0, DY, -1.0), 24, 1.2, 6),
         (10.15, (-32.0, 23.0, 7.0), (-17.0, DY, 1.4), 25, 1.1, 6),
@@ -681,8 +680,8 @@ def build(k):
         (69.6, (4.0, 26.0, 4.6), (16.0, DY, 1.2), 24, 1.2, 7),
         (72.0, (-6.0, 6.0, 9.5), (8.0, 34.0, -1.0), 24, 1.1, 7),
         (73.15, (-20.0, -33.0, -9.0), (2.0, 0, -7.0), 24, 1.05, 7),
-        (74.3, (14.0, -37.0, -20.2), (6.0, -16.0, -14.0), 24, 1.2, 7),
-        (76.35, (-52.0, -8.5, 4.6), (-57.6, 5.0, 2.6), 24, 1.3, 7),
-        (79.45, (8.5, -32.5, -19.6), (.8, -19.5, -19.6), 26, 1.3, 7),
-        (81.35, (50.0, -126.0, 46.0), (54.0, 8, -11.0), 24, 1.6, 4),
+        (74.1, (12.0, -37.5, -20.4), (6.0, -18.0, -16.8), 24, 1.15, 7),
+        (75.95, (-52.0, -8.5, 4.6), (-57.6, 5.0, 2.6), 24, 1.3, 7),
+        (79.2, (8.5, -32.5, -19.6), (.8, -19.5, -19.6), 26, 1.3, 7),
+        (81.1, (50.0, -124.0, 45.0), (54.0, 8, -12.0), 24, 1.4, 4),
     ], orbit=5)
