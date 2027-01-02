@@ -18,7 +18,7 @@ jobs:
     environment: pause
     steps:
       - id: check
-        env: { GH_TOKEN: "${{ github.token }}", RUN: "53152211553", NEXT: frozen-lake, LAST: "2398" }
+        env: { GH_TOKEN: "${{ github.token }}", RUN: "53228577150", NEXT: wildfire-house, LAST: "2329" }
         shell: bash
         run: |
           set -euo pipefail
@@ -32,7 +32,7 @@ jobs:
           if [ "$st" != completed ]; then
             if [ "$all" -le 100 ] || [ "$waiting" != 0 ]; then echo "not yet"; exit 0; fi
           fi
-          gh workflow run render.yml -R "$GITHUB_REPOSITORY" --ref main -f video="$NEXT" -f mode=full -f frames="$LAST" -f samples=64 -f percent=100 -f fps=30 -f machines=20 -f pieces=160
+          gh workflow run render.yml -R "$GITHUB_REPOSITORY" --ref main -f video="$NEXT" -f mode=full -f frames="$LAST" -f samples=64 -f percent=100 -f fps=30 -f machines=20 -f pieces=200
           echo "started $NEXT"; echo "done=yes" >> "$GITHUB_OUTPUT"
       - name: Order the next check
         if: always() && steps.check.outputs.done != 'yes'

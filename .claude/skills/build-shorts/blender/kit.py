@@ -18,6 +18,7 @@ class Kit:
         s.render.fps = fps; s.render.resolution_x, s.render.resolution_y = size
         w = k.video / "words.json"
         k.words = json.loads(w.read_text(encoding="utf-8")) if w.exists() else []
+        k.end = k.words[-1].get("end") if k.words else None  # length of a short that loops; None in the older ones
         k.lib = bpy.data.collections.new("lib"); s.collection.children.link(k.lib); k.lib.hide_render = True
         k.rng = random.Random(7); k.mats = {}; k.sfx = []
         k._camera()
@@ -362,11 +363,12 @@ class Kit:
             if nxt and nxt[4] != "glide":
                 drift = tuple(Vector(p).lerp(Vector(a), .06)); end = nxt[0] - (1 / k.fps if nxt[4] == "cut" else 0)
                 put(end, drift, a, lens, "CONSTANT" if nxt[4] == "cut" else "QUART")
-    def fly(k, items, orbit=6.0, push=.05):
+    def fly(k, items, orbit=6.0, push=.05, back=1.3):
         """The reference camera: one flight that never stops. Use this for every new short; `shots` is only for the first six.
         [(t, position, look_at, lens_mm, how, turn)]  how = 'sweep' (0.8 s curved travel) | 'whip' (0.4 s) | 'cut' | seconds of travel | (seconds, height) = over a wall: rise to that height first, cross, then drop.
         Between moves the camera keeps circling the subject (`orbit` degrees a second, already turning towards the next view) and moving in or out.
         turn (optional) = own degrees a second for that shot, minus for the other way. look_at may be a function of t, to fly along with a moving thing.
+        In a short that loops (words.json has "end", see k.end) the last `back` seconds travel to the first view by themselves and arrive at its exact place and speed.
         It flies in an arc round the subject: check a frame in the middle of each travel for walls and ground."""
         S = []
         for it in items:
@@ -378,6 +380,9 @@ class Kit:
             if b and b["T"] and abs(wrap(b["az"] - a["az"])) > .05: way = math.copysign(1, wrap(b["az"] - a["az"]))
             if a["turn"] is None: a["turn"] = way * orbit
             a["push"] = push if b and b["T"] and b["r"] > a["r"] * 1.15 else -push
+        if k.end:
+            s0 = S[0]; assert S[-1]["t"] + S[-1]["T"] <= k.end - back, "the last view starts too late for the travel back to the first one"
+            S.append(dict(s0, t=k.end - back, T=back, top=None, aim=lambda t, a=s0["aim"]: a(t - k.end)))
         def place(c):
             az, el, r, a = c[:4]; return a + Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el))) * r
         ease = lambda q: (lambda q: q * q * q * (q * (q * 6 - 15) + 10))(min(1, max(0, q)))
